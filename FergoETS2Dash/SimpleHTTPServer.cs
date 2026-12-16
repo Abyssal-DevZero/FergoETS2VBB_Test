@@ -169,26 +169,26 @@ class SimpleHTTPServer
             }
         }
  
-        filename = Path.Combine(_rootDirectory, filename);
+        filename = ResolvePath(filename);
  
-        if (File.Exists(filename))
+        if (filename != null)
         {
             try
             {
-                Stream input = new FileStream(filename, FileMode.Open);
-                
-                //Adding permanent http response headers
-                string mime;
-                context.Response.ContentType = _mimeTypeMappings.TryGetValue(Path.GetExtension(filename), out mime) ? mime : "application/octet-stream";
-                context.Response.ContentLength64 = input.Length;
-                context.Response.AddHeader("Date", DateTime.Now.ToString("r"));
-                context.Response.AddHeader("Last-Modified", System.IO.File.GetLastWriteTime(filename).ToString("r"));
+                using (Stream input = new FileStream(filename, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                {
+                    //Adding permanent http response headers
+                    string mime;
+                    context.Response.ContentType = _mimeTypeMappings.TryGetValue(Path.GetExtension(filename), out mime) ? mime : "application/octet-stream";
+                    context.Response.ContentLength64 = input.Length;
+                    context.Response.AddHeader("Date", DateTime.Now.ToString("r"));
+                    context.Response.AddHeader("Last-Modified", System.IO.File.GetLastWriteTime(filename).ToString("r"));
  
-                byte[] buffer = new byte[1024 * 16];
-                int nbytes;
-                while ((nbytes = input.Read(buffer, 0, buffer.Length)) > 0)
-                    context.Response.OutputStream.Write(buffer, 0, nbytes);
-                input.Close();
+                    byte[] buffer = new byte[1024 * 16];
+                    int nbytes;
+                    while ((nbytes = input.Read(buffer, 0, buffer.Length)) > 0)
+                        context.Response.OutputStream.Write(buffer, 0, nbytes);
+                }
                 
                 context.Response.StatusCode = (int)HttpStatusCode.OK;
                 context.Response.OutputStream.Flush();
@@ -205,6 +205,26 @@ class SimpleHTTPServer
         }
         
         context.Response.OutputStream.Close();
+    }
+ 
+    /// <summary>
+    /// Returns the full path of a requested file, or null if it doesn't exist or is outside of the served directory.
+    /// Without this check, a request such as "/C:/secret.txt" could read any file of the computer.
+    /// </summary>
+    private string ResolvePath(string filename)
+    {
+        try
+        {
+            string root = Path.GetFullPath(_rootDirectory + Path.DirectorySeparatorChar);
+            string path = Path.GetFullPath(Path.Combine(root, filename));
+
+            return path.StartsWith(root, StringComparison.OrdinalIgnoreCase) && File.Exists(path) ? path : null;
+        }
+        catch
+        {
+            //Not a valid path
+            return null;
+        }
     }
  
     private void Initialize(string path, string ip, int port)
