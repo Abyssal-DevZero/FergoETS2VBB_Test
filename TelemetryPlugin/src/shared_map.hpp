@@ -1,4 +1,4 @@
-// Owns the named shared memory that holds a telemetry::Map.
+// Owns a named shared memory that holds a single Map structure.
 #pragma once
 
 #ifndef WIN32_LEAN_AND_MEAN
@@ -8,17 +8,16 @@
 
 #include <cstring>
 
-#include "telemetry_map.hpp"
-
-namespace telemetry {
-
+template <typename Map>
 class SharedMap {
 public:
+	explicit constexpr SharedMap(const wchar_t *name) : name_(name) {}
+
 	// Creates the map, or takes over the one that a running button box still holds from an earlier game session
 	bool open() {
 		close();
 
-		handle_ = CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, sizeof(Map), kMapName);
+		handle_ = CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, sizeof(Map), name_);
 		if (handle_ == nullptr)
 			return false;
 
@@ -33,7 +32,7 @@ public:
 		return true;
 	}
 
-	// Clears the map first, because a running button box keeps it alive and would go on showing the last values
+	// Clears the map first, because a running button box keeps it alive and would go on using the last values
 	void close() {
 		if (map_ != nullptr) {
 			std::memset(map_, 0, sizeof(Map));
@@ -49,8 +48,7 @@ public:
 	Map *get() const { return map_; }
 
 private:
+	const wchar_t *name_;
 	HANDLE handle_ = nullptr;
 	Map *map_ = nullptr;
 };
-
-} // namespace telemetry
