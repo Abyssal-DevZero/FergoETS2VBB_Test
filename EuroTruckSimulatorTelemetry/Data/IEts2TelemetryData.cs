@@ -219,8 +219,9 @@ namespace Ets.Telemetry.Server.Data {
 		/// </summary>
 		float FuelAverageConsumption { get; }
 		/// <summary>
-		/// Estimated distance (in km) that can still be driven with the current fuel,
-		/// based on the average consumption. Negative while the average is not known yet.
+		/// Estimated distance (in km) that can still be driven with the current fuel.
+		/// This is the game's own estimate. With an older telemetry plugin, which doesn't provide it,
+		/// it is calculated from the average consumption. Negative while it is not known yet.
 		/// Example: 1415.3
 		/// </summary>
 		float FuelRange { get; }
