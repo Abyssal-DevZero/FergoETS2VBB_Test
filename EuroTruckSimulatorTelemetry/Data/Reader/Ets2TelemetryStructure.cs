@@ -1,6 +1,7 @@
 ﻿using System.Runtime.InteropServices;
 
 namespace Ets.Telemetry.Server.Data.Reader {
+	//Must match TelemetryPlugin/src/telemetry_map.hpp byte by byte
 	[StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi)]
 	internal struct Ets2TelemetryStructure {
 		const int GeneralStringSize = 64;
@@ -189,6 +190,10 @@ namespace Ets.Telemetry.Server.Data.Reader {
 		public float navigationDistance;
 		public float navigationTime;
 		public float navigationSpeedLimit;
+
+		// ***** REVISION 11 ****** //
+
+		public float fuelRange;
 
 		/*
         const int MaxSlotCount = 32; // TODO: need to fix.

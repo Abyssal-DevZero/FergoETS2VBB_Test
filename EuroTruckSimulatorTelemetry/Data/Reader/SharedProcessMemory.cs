@@ -26,7 +26,7 @@ namespace Ets.Telemetry.Server.Data.Reader {
 		void InitializeViewAccessor() {
 			if (_memoryMappedAccessor == null) {
 				try {
-					_memoryMappedFile = MemoryMappedFile.OpenExisting(_mapName, MemoryMappedFileRights.ReadWrite);
+					_memoryMappedFile = MemoryMappedFile.OpenExisting(_mapName, MemoryMappedFileRights.Read);
 					_memoryMappedAccessor = _memoryMappedFile.CreateViewAccessor(0, Marshal.SizeOf(typeof(T)), MemoryMappedFileAccess.Read);
 				}
 				// ReSharper disable once EmptyGeneralCatchClause

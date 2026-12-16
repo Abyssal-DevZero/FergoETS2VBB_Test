@@ -93,7 +93,16 @@ namespace FergoETS2Dash {
 		private void StartSocket(string Address) {
 			serverWS = new WebSocketServer(Address);
 			serverWS.Start(socket => {
+				bool isAllowed = false;
+
 				socket.OnOpen = () => {
+					isAllowed = IsAllowedOrigin(socket.ConnectionInfo);
+					if (!isAllowed) {
+						Log("<- Refused connection from another website: " + socket.ConnectionInfo.Origin);
+						socket.Close();
+						return;
+					}
+
 					Log("<- New connection from: " + socket.ConnectionInfo.ClientIpAddress);
 					socketsWS.Add(socket);
 				};
@@ -102,11 +111,25 @@ namespace FergoETS2Dash {
 					socketsWS.Remove(socket);
 				};
 				socket.OnMessage = message => {
-					ProcessMessage(message);
+					if (isAllowed)
+						ProcessMessage(message);
 				};
 			});
 
 			Log("WebSocket server started");
+		}
+
+		//Browsers always send which page opened the connection. Only the page served by this application (same address,
+		//WebSocket port - 1) is accepted, otherwise any website could press the mapped keys. Clients that are not
+		//browsers don't send an origin.
+		private static bool IsAllowedOrigin(IWebSocketConnectionInfo info) {
+			if (string.IsNullOrEmpty(info.Origin))
+				return true;
+
+			return Uri.TryCreate(info.Origin, UriKind.Absolute, out Uri origin) &&
+				Uri.TryCreate("http://" + info.Host, UriKind.Absolute, out Uri server) &&
+				origin.Host.Equals(server.Host, StringComparison.OrdinalIgnoreCase) &&
+				origin.Port == server.Port - 1;
 		}
 
 		//Disconect all websocket clients and terminates the connection

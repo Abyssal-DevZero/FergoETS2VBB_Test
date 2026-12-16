@@ -23,7 +23,10 @@ namespace Ets.Telemetry.Server.Data {
 		internal static string BytesToString(byte[] bytes) {
 			if (bytes == null)
 				return string.Empty;
-			return Encoding.UTF8.GetString(bytes, 0, Array.FindIndex(bytes, b => b == 0));
+
+			//Older plugins don't terminate strings that fill the whole field
+			int length = Array.IndexOf(bytes, (byte)0);
+			return Encoding.UTF8.GetString(bytes, 0, length >= 0 ? length : bytes.Length);
 		}
 
 		public IEts2Game Game => new Ets2Game(_rawData);
@@ -120,7 +123,12 @@ namespace Ets.Telemetry.Server.Data {
 
 		//No truck gets below 5 l/100km, so anything lower means the game has no usable average yet
 		const float MinPlausibleConsumption = 0.05f;
-		public float FuelRange => FuelAverageConsumption >= MinPlausibleConsumption ? Fuel / FuelAverageConsumption : -1;
+		float CalculatedFuelRange => FuelAverageConsumption >= MinPlausibleConsumption ? Fuel / FuelAverageConsumption : -1;
+
+		//The first plugin revision that provides the range as estimated by the game
+		const uint FuelRangeRevision = 11;
+		bool HasGameFuelRange => _rawData.Struct.ets2_telemetry_plugin_revision >= FuelRangeRevision && _rawData.Struct.fuelRange >= 0;
+		public float FuelRange => HasGameFuelRange ? _rawData.Struct.fuelRange : CalculatedFuelRange;
 
 		public float FuelWarningFactor => _rawData.Struct.fuelWarningFactor;
 		public bool FuelWarningOn => _rawData.Struct.fuelWarning != 0;
