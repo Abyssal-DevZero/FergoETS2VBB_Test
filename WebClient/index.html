@@ -14,45 +14,48 @@
 	<meta name="description" content="Virtual button box for Euro Truck Simulator 2">
 	<meta name="author" content="Fergo">
 
-	<link href="css/main.css?v=2" rel="stylesheet">
+	<link href="css/main.css?v=3" rel="stylesheet">
 
 	<link rel="apple-touch-icon" sizes="128x128" href="icon.png">
 
 
 </head>
-<body>
+<body class="no_game no_job">
+
+	<div class="notice" id="notice_connection">Connecting to the server...</div>
+	<div class="notice" id="notice_game">Waiting for the game...</div>
 
 	<div class="right_panel">
 		<div>
 		<div class="sidebar_item sidebar_item_spaced">
 			<div class="sidebar_title">SPEED</div>
 			<div class="sidebar_text">
-				<div class="sidebar_large_text" id="data_speed">88</div>
+				<div class="sidebar_large_text" id="data_speed"></div>
 				<div class="sidebar_small_text">km/h</div>
 			</div>
 		</div>
 		<div class="sidebar_item sidebar_item_spaced">
 			<div class="sidebar_title">LIMIT</div>
 			<div class="sidebar_text">
-				<div class="sidebar_large_text" id="data_limit">80</div>
+				<div class="sidebar_large_text" id="data_limit"></div>
 				<div class="sidebar_small_text">km/h</div>
 			</div>
 		</div>
 		<div class="sidebar_item sidebar_item_spaced">
 			<div class="sidebar_title">GEAR</div>
-			<div class="sidebar_text sidebar_large_text" id="data_gear">4</div>
+			<div class="sidebar_text sidebar_large_text" id="data_gear"></div>
 		</div>
 		<div class="sidebar_item sidebar_item_spaced">
 			<div class="sidebar_title">CRUISE</div>
 			<div class="sidebar_text">
-				<div class="sidebar_medium_text" id="data_cruise">70</div>
+				<div class="sidebar_medium_text" id="data_cruise"></div>
 				<div class="sidebar_small_text">km/h</div>
 			</div>
 		</div>
 		<div class="sidebar_item sidebar_item_spaced">
 			<div class="sidebar_title">FUEL</div>
 			<div class="sidebar_text">
-				<div class="sidebar_small_text" id="data_fuel">548 liters</div>
+				<div class="sidebar_small_text" id="data_fuel"></div>
 				<div class="sidebar_small_text" id="data_range"></div>
 			</div>
 		</div>
@@ -83,6 +86,55 @@
 		</div>
 	</div>
 	<div class="left_panel">
+		<div class="job_panel" id="job_panel" style="display: none">
+			<div class="job_tile job_wide job_only">
+				<div class="job_route">
+					<div><div class="job_value" id="job_from"></div><div class="job_detail" id="job_from_company"></div></div>
+					<div class="job_arrow">&#x25ba;</div>
+					<div><div class="job_value" id="job_to"></div><div class="job_detail" id="job_to_company"></div></div>
+				</div>
+				<div class="job_detail" id="job_cargo"></div>
+			</div>
+			<div class="job_tile job_wide job_none">
+				<div class="job_value">No active job</div>
+			</div>
+			<div class="job_tile job_only">
+				<div class="job_title">TIME LEFT</div>
+				<div class="job_value" id="job_time"></div>
+			</div>
+			<div class="job_tile job_only">
+				<div class="job_title">INCOME</div>
+				<div class="job_value" id="job_income"></div>
+			</div>
+			<div class="job_tile">
+				<div class="job_title">DISTANCE</div>
+				<div class="job_value" id="job_distance"></div>
+			</div>
+			<div class="job_tile">
+				<div class="job_title">DRIVING TIME</div>
+				<div class="job_value" id="job_travel"></div>
+			</div>
+			<div class="job_tile">
+				<div class="job_title">NEXT REST</div>
+				<div class="job_value" id="info_rest"></div>
+			</div>
+			<div class="job_tile">
+				<div class="job_title">ADBLUE</div>
+				<div class="job_value" id="info_adblue"></div>
+			</div>
+			<div class="job_tile job_wide">
+				<div class="job_damage">
+					<div class="job_detail">Damage</div>
+					<div><span class="job_title">ENGINE</span><span class="job_value" id="dmg_engine"></span></div>
+					<div><span class="job_title">GEARBOX</span><span class="job_value" id="dmg_transmission"></span></div>
+					<div><span class="job_title">CABIN</span><span class="job_value" id="dmg_cabin"></span></div>
+					<div><span class="job_title">CHASSIS</span><span class="job_value" id="dmg_chassis"></span></div>
+					<div><span class="job_title">WHEELS</span><span class="job_value" id="dmg_wheels"></span></div>
+					<div><span class="job_title">TRAILER</span><span class="job_value" id="dmg_trailer"></span></div>
+					<div><span class="job_title">CARGO</span><span class="job_value" id="dmg_cargo"></span></div>
+				</div>
+			</div>
+		</div>
 		<div class="grid_setor"><div class="grid_botao"><div class="grid_interno"><div class="grid_icone"></div><div class="grid_texto"></div></div></div></div>
 		<div class="grid_setor"><div class="grid_botao"><div class="grid_interno"><div class="grid_icone"></div><div class="grid_texto"></div></div></div></div>
 		<div class="grid_setor"><div class="grid_botao"><div class="grid_interno"><div class="grid_icone"></div><div class="grid_texto"></div></div></div></div>
@@ -103,7 +155,7 @@
 	
 	<script src="js/jquery.min.js?v=3.7.1"></script>
 	<!-- <script src="js/template.js"></script> -->
-	<script src="js/scripts.js?v=2"></script>
+	<script src="js/scripts.js?v=3"></script>
 	
 	
 	<script>

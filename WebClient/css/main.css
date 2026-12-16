@@ -1,7 +1,7 @@
 
 @font-face {
   font-family: "Flaticon";
-  src: url("../icones.otf?v=2") format('opentype');
+  src: url("../icones.otf?v=3") format('opentype');
   font-style: normal;
 }
 
@@ -16,6 +16,7 @@ html,body{
 .left_panel {
   overflow:hidden;
   height:100%;
+  position: relative;
 }
 
 .right_panel {
@@ -157,6 +158,137 @@ html,body{
   top: 5%;
 }
 
+/* More specific than the colors of the elements that it highlights */
+.sidebar_item .warning,
+.job_tile .warning {
+  color: #ff4a3d;
+}
+
+.notice {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  padding: 6px 20px;
+  border-radius: 0 0 12px 12px;
+  background: #b00000;
+  color: #fff;
+  font-family: 'Trebuchet MS', Helvetica, sans-serif;
+  font-weight: bold;
+  pointer-events: none;
+}
+
+.no_connection #notice_connection,
+.no_game:not(.no_connection) #notice_game {
+  display: block;
+}
+
+#notice_game {
+  background: #444;
+}
+
+/* The last values stay visible, but they are outdated */
+.no_connection .right_panel,
+.no_connection .job_panel,
+.no_game .right_panel,
+.no_game .job_panel {
+  opacity: 0.35;
+}
+
+/* Covers the first three rows of buttons, which the job page doesn't use */
+.job_panel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 75%;
+  box-sizing: border-box;
+  padding: 2%;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  grid-auto-rows: 1fr;
+  gap: 8px;
+  color: rgb(255, 208, 0);
+  font-family: 'Trebuchet MS', Helvetica, sans-serif;
+  font-weight: bold;
+  font-size: 22px;
+  text-align: center;
+  text-shadow: 0 2px 0 #000;
+}
+
+.job_tile {
+  grid-column: span 2;
+  min-width: 0;
+  overflow: hidden;
+  padding: 4px 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background-color: rgba(0, 0, 0, 0.2);
+}
+
+.job_tile.job_wide {
+  grid-column: span 6;
+}
+
+/* Two tiles less without a job, so the others become wider */
+.no_job .job_only,
+body:not(.no_job) .job_none {
+  display: none;
+}
+
+.no_job .job_tile:not(.job_wide) {
+  grid-column: span 3;
+}
+
+.job_title {
+  font-size: 60%;
+}
+
+.job_detail {
+  font-size: 70%;
+  color: #ddd;
+}
+
+.job_value,
+.job_detail {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.job_route {
+  display: flex;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.job_route > div {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.job_route > .job_arrow {
+  flex: 0 0 auto;
+  padding: 0 12px;
+}
+
+.job_damage {
+  display: flex;
+  align-items: center;
+}
+
+.job_damage > div {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.job_damage span {
+  display: block;
+}
+
 ul {
 	height: 115px;
 	overflow: auto;
@@ -185,6 +317,19 @@ ul {
 }
 
 @media only screen and (max-width: 1030px) {
+  .job_panel {
+    font-size: 15px;
+    gap: 5px;
+  }
+  .job_title {
+    font-size: 9px;
+  }
+  .job_detail {
+    font-size: 11px;
+  }
+  .notice {
+    font-size: 12px;
+  }
   .grid_icone {
     font-size: 150%
   }

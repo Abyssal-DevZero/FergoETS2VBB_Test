@@ -32,6 +32,9 @@
 			this.dgvComandos = new System.Windows.Forms.DataGridView();
 			this.colComando = new System.Windows.Forms.DataGridViewTextBoxColumn();
 			this.colTecla = new System.Windows.Forms.DataGridViewTextBoxColumn();
+			this.colAcao = new System.Windows.Forms.DataGridViewComboBoxColumn();
+			this.chkGameInputs = new System.Windows.Forms.CheckBox();
+			this.lblInputs = new System.Windows.Forms.Label();
 			this.groupBox1 = new System.Windows.Forms.GroupBox();
 			this.lblETS = new System.Windows.Forms.Label();
 			this.lblServidor = new System.Windows.Forms.Label();
@@ -54,9 +57,9 @@
 			// lstLog
 			// 
 			this.lstLog.FormattingEnabled = true;
-			this.lstLog.Location = new System.Drawing.Point(12, 234);
+			this.lstLog.Location = new System.Drawing.Point(12, 262);
 			this.lstLog.Name = "lstLog";
-			this.lstLog.Size = new System.Drawing.Size(489, 82);
+			this.lstLog.Size = new System.Drawing.Size(669, 108);
 			this.lstLog.TabIndex = 1;
 			// 
 			// tmrUpdate
@@ -83,13 +86,16 @@
 			this.dgvComandos.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
 			this.dgvComandos.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
             this.colComando,
-            this.colTecla});
+            this.colTecla,
+            this.colAcao});
 			this.dgvComandos.Location = new System.Drawing.Point(190, 12);
 			this.dgvComandos.MultiSelect = false;
 			this.dgvComandos.Name = "dgvComandos";
-			this.dgvComandos.Size = new System.Drawing.Size(311, 216);
+			this.dgvComandos.Size = new System.Drawing.Size(491, 216);
 			this.dgvComandos.TabIndex = 6;
 			this.dgvComandos.KeyDown += new System.Windows.Forms.KeyEventHandler(this.dgvComandos_KeyDown);
+			this.dgvComandos.CellValueChanged += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvComandos_CellValueChanged);
+			this.dgvComandos.CurrentCellDirtyStateChanged += new System.EventHandler(this.dgvComandos_CurrentCellDirtyStateChanged);
 			this.dgvComandos.PreviewKeyDown += new System.Windows.Forms.PreviewKeyDownEventHandler(this.dgvComandos_PreviewKeyDown);
 			// 
 			// colComando
@@ -106,8 +112,31 @@
 			this.colTecla.Name = "colTecla";
 			this.colTecla.ReadOnly = true;
 			// 
+			// colAcao
+			// 
+			this.colAcao.DisplayStyle = System.Windows.Forms.DataGridViewComboBoxDisplayStyle.DropDownButton;
+			this.colAcao.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+			this.colAcao.HeaderText = "Game action";
+			this.colAcao.MaxDropDownItems = 20;
+			this.colAcao.Name = "colAcao";
+			this.colAcao.Width = 180;
+			// 
+			// chkGameInputs
+			// 
+			this.chkGameInputs.AutoSize = true;
+			this.chkGameInputs.Checked = true;
+			this.chkGameInputs.CheckState = System.Windows.Forms.CheckState.Checked;
+			this.chkGameInputs.Location = new System.Drawing.Point(190, 235);
+			this.chkGameInputs.Name = "chkGameInputs";
+			this.chkGameInputs.Size = new System.Drawing.Size(380, 17);
+			this.chkGameInputs.TabIndex = 10;
+			this.chkGameInputs.Text = "Press the game actions directly (if not possible, the keys are pressed)";
+			this.chkGameInputs.UseVisualStyleBackColor = true;
+			this.chkGameInputs.CheckedChanged += new System.EventHandler(this.chkGameInputs_CheckedChanged);
+			// 
 			// groupBox1
 			// 
+			this.groupBox1.Controls.Add(this.lblInputs);
 			this.groupBox1.Controls.Add(this.lblETS);
 			this.groupBox1.Controls.Add(this.lblServidor);
 			this.groupBox1.Location = new System.Drawing.Point(12, 140);
@@ -120,7 +149,7 @@
 			// lblETS
 			// 
 			this.lblETS.AutoSize = true;
-			this.lblETS.Location = new System.Drawing.Point(15, 55);
+			this.lblETS.Location = new System.Drawing.Point(15, 43);
 			this.lblETS.Name = "lblETS";
 			this.lblETS.Size = new System.Drawing.Size(97, 13);
 			this.lblETS.TabIndex = 7;
@@ -129,11 +158,20 @@
 			// lblServidor
 			// 
 			this.lblServidor.AutoSize = true;
-			this.lblServidor.Location = new System.Drawing.Point(15, 28);
+			this.lblServidor.Location = new System.Drawing.Point(15, 22);
 			this.lblServidor.Name = "lblServidor";
 			this.lblServidor.Size = new System.Drawing.Size(105, 13);
 			this.lblServidor.TabIndex = 6;
 			this.lblServidor.Text = "Server disconnected";
+			// 
+			// lblInputs
+			// 
+			this.lblInputs.AutoSize = true;
+			this.lblInputs.Location = new System.Drawing.Point(15, 64);
+			this.lblInputs.Name = "lblInputs";
+			this.lblInputs.Size = new System.Drawing.Size(97, 13);
+			this.lblInputs.TabIndex = 8;
+			this.lblInputs.Text = "No game for inputs";
 			// 
 			// label1
 			// 
@@ -156,7 +194,8 @@
 			// 
 			this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
 			this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-			this.ClientSize = new System.Drawing.Size(517, 335);
+			this.ClientSize = new System.Drawing.Size(697, 382);
+			this.Controls.Add(this.chkGameInputs);
 			this.Controls.Add(this.txtPort);
 			this.Controls.Add(this.label1);
 			this.Controls.Add(this.groupBox1);
@@ -191,6 +230,9 @@
 		private System.Windows.Forms.Label lblServidor;
 		private System.Windows.Forms.DataGridViewTextBoxColumn colComando;
 		private System.Windows.Forms.DataGridViewTextBoxColumn colTecla;
+		private System.Windows.Forms.DataGridViewComboBoxColumn colAcao;
+		private System.Windows.Forms.CheckBox chkGameInputs;
+		private System.Windows.Forms.Label lblInputs;
 		private System.Windows.Forms.Label label1;
 		private System.Windows.Forms.TextBox txtPort;
 	}

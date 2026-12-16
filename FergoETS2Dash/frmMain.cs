@@ -1,57 +1,50 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
 using System.Drawing;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Net.NetworkInformation;
 using Fleck;
 using Ets.Telemetry.Server.Data;
-using Ets.Telemetry.Server.Data.Reader;
-using System.IO;
-using InputManager;
+using Ets.Telemetry.Server.Input;
 using System.Reflection;
 
 namespace FergoETS2Dash {
+	//Everything in this class runs on the UI thread. The events of the servers come from other threads, RunOnUI passes
+	//them on, so nothing has to be locked.
 	public partial class frmMain : Form {
+		const string ConfigPath = "config.cfg";
+		const int MaxLogLines = 500;
+
+		//The timer ticks ten times per second
+		const int TicksPerPing = 20;
+
+		//Devices send a sign of life every second
+		static readonly TimeSpan ReleaseTimeout = TimeSpan.FromSeconds(4);
+		static readonly TimeSpan DisconnectTimeout = TimeSpan.FromSeconds(15);
+
 		WebSocketServer serverWS = null;
 		SimpleHTTPServer serverHTTP = null;
 
-		List<IWebSocketConnection> socketsWS = new List<IWebSocketConnection>();
-		Ets2TelemetryDataReader etsData = Ets2TelemetryDataReader.Instance;
+		readonly List<Client> clients = new List<Client>();
+		readonly Ets2TelemetryDataReader etsData = Ets2TelemetryDataReader.Instance;
+		readonly Ets2GameInputs gameInputs = new Ets2GameInputs();
+		readonly ButtonPresser presser;
+		Configuration config = new Configuration();
+
 		bool isMapping = false;
 		bool isConnected = false;
 
-		List<EventMapping> keyMaps = new List<EventMapping>();
-
-		Dictionary<string, string> variaveis = new Dictionary<string, string> {
-			{ "data_speed", "" },
-			{ "data_gear", "" },
-			{ "data_cruise","" },
-			{ "data_fuel", "" },
-			{ "data_fuelc", "" },
-			{ "data_range", "" },
-			{ "data_oilp", "" },
-			{ "data_oilt", "" },
-			{ "data_watert", ""},
-			{ "data_airpr", "" },
-			{ "data_limit", "" }
-		};
-
-		//Commands that newer versions added to the default template, with the key each one is preset to.
-		//The convoy map zoom is TAB by default in ETS2. The radio volume has no default key in the game,
-		//so it uses two keys that ETS2 leaves free (they must be assigned in the game's key settings).
-		static readonly EventMapping[] newDefaultMaps = {
-			new EventMapping { Nome = "btn_convoyzoom", FriendlyKey = Keys.Tab.ToString(), KeyCode = Keys.Tab },
-			new EventMapping { Nome = "btn_radiovolup", FriendlyKey = Keys.OemPeriod.ToString(), KeyCode = Keys.OemPeriod },
-			new EventMapping { Nome = "btn_radiovoldown", FriendlyKey = Keys.Oemcomma.ToString(), KeyCode = Keys.Oemcomma }
-		};
+		//What the devices already know
+		readonly Dictionary<string, string> sentValues = new Dictionary<string, string>();
+		int ticksUntilPing = 0;
 
 		public frmMain() {
 			InitializeComponent();
+
+			presser = new ButtonPresser(gameInputs);
+
+			colAcao.Items.AddRange(GameAction.All.Select(a => a.Description).ToArray());
 		}
 
 		private void cmbStartServer_Click(object sender, EventArgs e) {
@@ -93,30 +86,52 @@ namespace FergoETS2Dash {
 		private void StartSocket(string Address) {
 			serverWS = new WebSocketServer(Address);
 			serverWS.Start(socket => {
-				bool isAllowed = false;
-
 				socket.OnOpen = () => {
-					isAllowed = IsAllowedOrigin(socket.ConnectionInfo);
-					if (!isAllowed) {
+					if (IsAllowedOrigin(socket.ConnectionInfo)) {
+						RunOnUI(() => FindOrAddClient(socket));
+					} else {
 						Log("<- Refused connection from another website: " + socket.ConnectionInfo.Origin);
 						socket.Close();
-						return;
 					}
-
-					Log("<- New connection from: " + socket.ConnectionInfo.ClientIpAddress);
-					socketsWS.Add(socket);
 				};
-				socket.OnClose = () => {
-					Log("<- Connection closed from: " + socket.ConnectionInfo.ClientIpAddress);
-					socketsWS.Remove(socket);
-				};
+				socket.OnClose = () => RunOnUI(() => RemoveClient(socket));
+				//The first message may arrive before the open event, so it can't rely on what happens there
 				socket.OnMessage = message => {
-					if (isAllowed)
-						ProcessMessage(message);
+					if (IsAllowedOrigin(socket.ConnectionInfo))
+						RunOnUI(() => ProcessMessage(socket, message));
 				};
 			});
 
 			Log("WebSocket server started");
+		}
+
+		//Returns null if the connection is already closed
+		private Client FindOrAddClient(IWebSocketConnection socket) {
+			Client client = clients.Find(c => c.IsSameConnection(socket));
+
+			if (client == null && socket.IsAvailable) {
+				client = new Client(socket);
+				clients.Add(client);
+				Log("<- New connection from: " + client.Address);
+			}
+
+			return client;
+		}
+
+		private void RemoveClient(IWebSocketConnection socket) {
+			Client client = clients.Find(c => c.IsSameConnection(socket));
+			if (client != null) {
+				clients.Remove(client);
+				ReleaseButtons(client);
+				Log("<- Connection closed from: " + client.Address);
+			}
+		}
+
+		//A device that is gone can't release its buttons anymore
+		private void ReleaseButtons(Client client) {
+			foreach (string name in client.HeldButtons)
+				presser.Release(name);
+			client.HeldButtons.Clear();
 		}
 
 		//Browsers always send which page opened the connection. Only the page served by this application (same address,
@@ -134,8 +149,9 @@ namespace FergoETS2Dash {
 
 		//Disconect all websocket clients and terminates the connection
 		private void StopSocket() {
-			socketsWS.ForEach(s => s.Close());
-			socketsWS.Clear();
+			clients.ForEach(c => c.Close());
+			clients.Clear();
+			presser.ReleaseAll();
 
 			if (serverWS != null) {
 				serverWS.Dispose();
@@ -216,66 +232,107 @@ namespace FergoETS2Dash {
 			}
 		}
 
+		//Runs an action on the UI thread, where it waits for its turn
+		private void RunOnUI(Action action) {
+			try {
+				if (IsHandleCreated && !IsDisposed)
+					BeginInvoke(action);
+			} catch (InvalidOperationException) {
+				//The window was closed just now
+			}
+		}
+
 		//Logs messages to the listbox
 		private void Log(string Message) {
-			lstLog.Invoke((MethodInvoker)delegate {
-				lstLog.Items.Add(string.Format("[{0:HH:mm:ss}] {1}", DateTime.Now, Message));
+			string line = string.Format("[{0:HH:mm:ss}] {1}", DateTime.Now, Message);
+
+			RunOnUI(() => {
+				if (lstLog.Items.Count >= MaxLogLines)
+					lstLog.Items.RemoveAt(0);
+				lstLog.Items.Add(line);
 				lstLog.TopIndex = lstLog.Items.Count - 1;
 			});
 		}
 
-		//Send message to all websocket clients
-		private void SendMessage(string Message) {
-			if (Message != "") {
-				socketsWS.ForEach(s => {
-					s.Send(Message);
-				});
+		//Sends the values that changed to the devices, and all of them to new devices
+		private void SendValues(Dictionary<string, string> values) {
+			Dictionary<string, string> changes = values
+				.Where(v => !sentValues.TryGetValue(v.Key, out string sent) || sent != v.Value)
+				.ToDictionary(v => v.Key, v => v.Value);
+
+			foreach (KeyValuePair<string, string> change in changes)
+				sentValues[change.Key] = change.Value;
+
+			//Shows the devices that the connection still works, even if nothing changes
+			if (--ticksUntilPing <= 0) {
+				ticksUntilPing = TicksPerPing;
+				changes["ping"] = "1";
+			}
+
+			string message = changes.Count > 0 ? ClientMessage.Create(changes) : null;
+
+			foreach (Client client in clients) {
+				if (client.NeedsAllValues) {
+					client.NeedsAllValues = false;
+					client.Send(ClientMessage.Create(sentValues));
+				} else if (message != null) {
+					client.Send(message);
+				}
 			}
 		}
 
 		//Process the incoming messages from the websocket clients
-		private void ProcessMessage(string Message) {
-			if (Message != "") {
-				string[] split = Message.Split('@');
+		private void ProcessMessage(IWebSocketConnection socket, string Message) {
+			Client client = FindOrAddClient(socket);
+			string[] split = Message.Split('@');
 
-				//If the message is properly formatted (variable@value)
-				if (split.Length == 2) {
-					Log("Received command: " + split[0] + " - " + split[1]);
+			//Only properly formatted messages (variable@value)
+			if (client == null || split.Length != 2)
+				return;
 
-					//If the user is not mapping a new command, tries to find a match and send the adequate keypress event
-					if (!isMapping) {
-						if (keyMaps.Exists(d => d.Nome == split[0])) {
-							EventMapping currentMap = keyMaps.Find(d => d.Nome == split[0]);
-							if (currentMap.KeyCode != 0) {
-								if (split[1] == "down") {
-									Keyboard.KeyDown(currentMap.KeyCode);
-								} else if (split[1] == "up") {
-									Keyboard.KeyUp(currentMap.KeyCode);
-								}
-							}
-						}
-					//If the user is mapping a new command, add to the mappings list
-					} else {
-						if (split[1] == "down") {
-							if (!keyMaps.Exists(d => d.Nome == split[0])) {
-								keyMaps.Add(new EventMapping { Nome = split[0], FriendlyKey = "", KeyCode = 0 });
-								UpdateList();
-							}
-						}
-						
-					}
-				}
+			string name = split[0];
+
+			if (name == "ping") {
+				client.ShowSignOfLife();
+			} else if (split[1] == "down") {
+				if (isMapping)
+					AddMapping(name);
+				else if (client.HeldButtons.Add(name))
+					PressButton(name);
+			} else if (split[1] == "up") {
+				if (client.HeldButtons.Remove(name))
+					presser.Release(name);
+			}
+		}
+
+		private void PressButton(string name) {
+			EventMapping mapping = config.Find(name);
+
+			if (mapping == null) {
+				Log("Pressed " + name + ", which is not mapped");
+			} else {
+				string pressed = presser.Press(mapping, config.UseGameInputs);
+				if (pressed != null)
+					Log("Pressed " + name + " -> " + pressed);
+			}
+		}
+
+		//If the user is mapping a new command, add to the mappings list
+		private void AddMapping(string name) {
+			//These characters separate the values in the configuration file
+			bool isValid = name != "" && name.IndexOfAny(new[] { '|', '\r', '\n' }) < 0;
+
+			if (isValid && config.Find(name) == null) {
+				config.Add(name);
+				UpdateList();
 			}
 		}
 
 		//Refreshes the DataGridView with the current key mappings
 		private void UpdateList() {
-			dgvComandos.Invoke((MethodInvoker)delegate {
-				dgvComandos.Rows.Clear();
-				foreach (var mapeamento in keyMaps) {
-					dgvComandos.Rows.Add(new object[] { mapeamento.Nome, mapeamento.FriendlyKey });
-				}
-			});
+			dgvComandos.Rows.Clear();
+			foreach (EventMapping mapeamento in config.Mappings)
+				dgvComandos.Rows.Add(new object[] { mapeamento.Nome, mapeamento.FriendlyKey, GameAction.FindDescription(mapeamento.Action) });
 		}
 
 		//When exiting the application...
@@ -283,98 +340,63 @@ namespace FergoETS2Dash {
 			//Closes all the connections
 			StopHTTP();
 			StopSocket();
+			gameInputs.Dispose();
 
 			//Saves the current settings to disk
-			using (StreamWriter sw = new StreamWriter("config.cfg")) {
-				sw.WriteLine("port|" + txtPort.Text);
-				sw.WriteLine("defaults|1");
-				foreach (EventMapping mapeamento in keyMaps) {
-					sw.WriteLine($"{mapeamento.Nome}|{mapeamento.FriendlyKey}|{(int)mapeamento.KeyCode}");
-				}
-				sw.Close();
-			}
+			config.Port = txtPort.Text;
+			config.Save(ConfigPath);
 		}
 
 		//Telemetry update
 		private void tmrUpdate_Tick(object sender, EventArgs e) {
-			if (etsData.IsConnected) {
+			gameInputs.Beat();
+			CheckClients();
 
-				if (lblETS.ForeColor != Color.DarkGreen) {
-					lblETS.Text = "ETS2 detected";
-					lblETS.ForeColor = Color.DarkGreen;
-				}
+			IEts2TelemetryData data = etsData.IsConnected ? etsData.Read() : null;
+			if (data != null && !data.Game.Connected)
+				data = null;
 
-				//Reads all the telemetry data from the game and parses everything. Currently inneficient.
-				IEts2TelemetryData data = etsData.Read();
+			ShowStatus(lblETS, data != null, "ETS2 detected", "ETS2 not detected");
+			ShowInputStatus(data != null);
 
-				variaveis["data_speed"] = data.Truck.Speed.ToString("N0");
+			SendValues(TelemetryValues.Create(data));
+		}
 
-				if (data.Truck.DisplayedGear > 0)
-					variaveis["data_gear"] = data.Truck.DisplayedGear.ToString("N0");
-				else if (data.Truck.DisplayedGear == 0)
-					variaveis["data_gear"] = "N";
-				else
-					variaveis["data_gear"] = "R" + Math.Abs(data.Truck.DisplayedGear).ToString();
+		//A device that goes to sleep or loses the network doesn't always close its connection
+		private void CheckClients() {
+			foreach (Client client in clients.ToList()) {
+				if (client.SilentTime > ReleaseTimeout)
+					ReleaseButtons(client);
 
-				variaveis["data_gear"] = data.Truck.DisplayedGear >= 0 ? data.Truck.DisplayedGear.ToString("N0") : "R" + Math.Abs(data.Truck.DisplayedGear).ToString();
-				variaveis["data_cruise"] = data.Truck.CruiseControlSpeed.ToString("N0");
-				variaveis["data_fuel"] = data.Truck.Fuel.ToString("N0") + " / " + data.Truck.FuelCapacity.ToString() + " liters";
-				variaveis["data_range"] = (data.Truck.FuelRange >= 0 ? data.Truck.FuelRange.ToString("N0") : "--") + " km left";
-				variaveis["data_oilp"] = data.Truck.OilPressure.ToString("N0") + " psi";
-				variaveis["data_oilt"] = data.Truck.OilTemperature.ToString("N0") + " ºC";
-				variaveis["data_watert"] = data.Truck.WaterTemperature.ToString("N0") + " ºC";
-				variaveis["data_airpr"] = data.Truck.AirPressure.ToString("N0") + " psi";
-				variaveis["data_limit"] = data.Navigation.SpeedLimit.ToString("N0");
-
-				bool[] states = new bool[25];
-				states[0] = data.Truck.CruiseControlOn;
-				states[1] = data.Truck.WipersOn;
-				states[2] = data.Truck.ParkBrakeOn;
-				states[3] = data.Truck.MotorBrakeOn;
-				states[4] = data.Truck.EngineOn;
-				states[5] = data.Truck.ElectricOn;
-				states[6] = data.Truck.BlinkerLeftActive;
-				states[7] = data.Truck.BlinkerRightActive;
-				states[8] = data.Truck.BlinkerLeftOn;
-				states[9] = data.Truck.BlinkerRightOn;
-				states[10] = data.Truck.LightsParkingOn;
-				states[11] = data.Truck.LightsBeamLowOn;
-				states[12] = data.Truck.LightsBeamHighOn;
-				states[13] = data.Truck.LightsAuxFrontOn;
-				states[14] = data.Truck.LightsAuxRoofOn;
-				states[15] = data.Truck.LightsBeaconOn;
-				states[16] = data.Truck.LightsBrakeOn;
-				states[17] = data.Truck.LightsReverseOn;
-				states[18] = data.Truck.BatteryVoltageWarningOn;
-				states[19] = data.Truck.AirPressureWarningOn;
-				states[20] = data.Truck.AirPressureEmergencyOn;
-				states[21] = data.Truck.AdblueWarningOn;
-				states[22] = data.Truck.OilPressureWarningOn;
-				states[23] = data.Truck.WaterTemperatureWarningOn;
-				states[24] = data.Truck.BlinkerLeftOn && data.Truck.BlinkerRightOn;
-
-				if (!data.Truck.LightsBeamLowOn)
-					states[12] = false;
-
-				//Prepares the string to be sent with websockets (pattern: variable1@value1|variable2@value2 ... )
-				string dataSend = "";
-
-				//Telemetry info (speed, gear, ...)
-				foreach(var variavel in variaveis)
-					dataSend += variavel.Key + "@" + variavel.Value + "|";
-
-				//Button light info (wipers, lights, ...)
-				for (int i = 0; i < states.Length; i++)
-					dataSend += i + "@" + (states[i] == true ? "1" : "0") + "|";
-
-				SendMessage(dataSend);
-			} else {
-				if (lblETS.ForeColor != Color.DarkRed) {
-					lblETS.Text = "ETS2 not detected";
-					lblETS.ForeColor = Color.DarkRed;
+				if (client.SilentTime > DisconnectTimeout) {
+					clients.Remove(client);
+					client.Close();
+					Log("<- Connection lost to: " + client.Address);
 				}
 			}
-			
+		}
+
+		private void ShowInputStatus(bool isGameRunning) {
+			if (!config.UseGameInputs)
+				ShowStatus(lblInputs, false, "", "Using keys");
+			else
+				ShowStatus(lblInputs, isGameRunning && gameInputs.IsAvailable, "Using game inputs",
+					isGameRunning ? "Using keys (old plugin)" : "No game for inputs");
+		}
+
+		private static void ShowStatus(Label label, bool isGood, string goodText, string badText) {
+			Color color = isGood ? Color.DarkGreen : Color.DarkRed;
+			string text = isGood ? goodText : badText;
+
+			if (label.Text != text)
+				label.Text = text;
+			if (label.ForeColor != color)
+				label.ForeColor = color;
+		}
+
+		private void chkGameInputs_CheckedChanged(object sender, EventArgs e) {
+			presser.ReleaseAll();
+			config.UseGameInputs = chkGameInputs.Checked;
 		}
 
 		//When user clicks on the map button, 
@@ -383,6 +405,7 @@ namespace FergoETS2Dash {
 				MessageBox.Show("Press a virtual button on your device in order to add it do the list. You can then assign a virtual keypress to it.",
 								"Command mapping", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
+				presser.ReleaseAll();
 				isMapping = true;
 				cmbMapear.Text = "End mapping";
 				dgvComandos.Columns[1].DefaultCellStyle.BackColor = Color.LightGreen;
@@ -397,49 +420,33 @@ namespace FergoETS2Dash {
 		private void frmMain_Load(object sender, EventArgs e) {
 			lblETS.ForeColor = Color.DarkRed;
 			lblServidor.ForeColor = Color.DarkRed;
+			lblInputs.ForeColor = Color.DarkRed;
 
-			bool hasNewDefaults = false;
-
-			//Loads the settings file
-			if (File.Exists("config.cfg")) {
-				using (StreamReader sr = new StreamReader("config.cfg")) {
-					while (!sr.EndOfStream) {
-						string linha = sr.ReadLine();
-						string[] split = linha.Split('|');
-
-						//If there are three values, assume a keyboard mapping, otherwise it's another setting
-						if (split.Length == 3) {
-							Keys vk = (Keys)Convert.ToInt32(split[2]);
-							keyMaps.Add(new EventMapping { Nome = split[0], FriendlyKey = split[1], KeyCode = vk });
-						} else if (split.Length == 2) {
-							if (split[0] == "port") {
-								if (int.TryParse(split[1], out int port))
-									txtPort.Text = port.ToString();
-								else
-									txtPort.Text = "8080";
-							} else if (split[0] == "defaults") {
-								hasNewDefaults = true;
-							}
-						}
-
-					}
-					sr.Close();
-				}
-			}
-
-			//Adds the new default mappings to configurations saved by older versions. This is done only once,
-			//so mappings that the user already has are kept and the ones that are deleted later stay deleted
-			if (!hasNewDefaults) {
-				foreach (EventMapping map in newDefaultMaps)
-					if (!keyMaps.Exists(d => d.Nome == map.Nome))
-						keyMaps.Add(map);
-			}
+			config = Configuration.Load(ConfigPath);
+			txtPort.Text = config.Port;
+			chkGameInputs.Checked = config.UseGameInputs;
 
 			UpdateList();
 
 			this.Activate();
 
 			this.Text += " v" + Assembly.GetExecutingAssembly().GetName().Version;
+		}
+
+		//Applies a selected action immediately, not only when the user leaves the cell
+		private void dgvComandos_CurrentCellDirtyStateChanged(object sender, EventArgs e) {
+			if (dgvComandos.IsCurrentCellDirty)
+				dgvComandos.CommitEdit(DataGridViewDataErrorContexts.Commit);
+		}
+
+		private void dgvComandos_CellValueChanged(object sender, DataGridViewCellEventArgs e) {
+			if (e.RowIndex < 0 || e.ColumnIndex != colAcao.Index)
+				return;
+
+			DataGridViewRow row = dgvComandos.Rows[e.RowIndex];
+			EventMapping mapping = config.Find((string)row.Cells[colComando.Index].Value);
+			if (mapping != null)
+				mapping.Action = GameAction.FindName((string)row.Cells[colAcao.Index].Value);
 		}
 
 		//The grid uses some keys (such as TAB) to move the focus, so they would never reach the KeyDown event below
@@ -451,13 +458,11 @@ namespace FergoETS2Dash {
 		private void dgvComandos_KeyDown(object sender, KeyEventArgs e) {
 			//If the user is in mapping mode and clicks the 'Key' column, assign the key to the command
 			if (isMapping) {
-				if (dgvComandos.CurrentCell.ColumnIndex == 1) {
+				if (dgvComandos.CurrentCell != null && dgvComandos.CurrentCell.ColumnIndex == 1) {
 					string mapName = dgvComandos.CurrentRow.Cells[0].Value.ToString();
-					if (keyMaps.Exists(d => d.Nome == mapName)) {
-						EventMapping existing = keyMaps.Find(d => d.Nome == mapName);
-						
-						existing.KeyCode = e.KeyCode;
-						existing.FriendlyKey = existing.KeyCode.ToString();
+					EventMapping existing = config.Find(mapName);
+					if (existing != null) {
+						existing.SetKey(e.KeyCode);
 
 						dgvComandos.CurrentRow.Cells[1].Value = existing.FriendlyKey;
 
@@ -472,7 +477,7 @@ namespace FergoETS2Dash {
 					if (e.KeyCode == Keys.Delete) {
 						string mapName = dgvComandos.CurrentRow.Cells[0].Value.ToString();
 						if (MessageBox.Show($"Do you really want to delete '{mapName}'?", "Remove mapping", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes) {
-							keyMaps.RemoveAll(d => d.Nome == mapName);
+							config.Mappings.RemoveAll(d => d.Nome == mapName);
 
 							UpdateList();
 						}

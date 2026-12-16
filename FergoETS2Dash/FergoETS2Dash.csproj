@@ -8,10 +8,12 @@
     <OutputType>WinExe</OutputType>
     <RootNamespace>FergoETS2Dash</RootNamespace>
     <AssemblyName>FergoETS2Dash</AssemblyName>
-    <TargetFrameworkVersion>v4.6.1</TargetFrameworkVersion>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
     <Deterministic>false</Deterministic>
+    <!-- Otherwise Visual Studio doesn't notice changes in the WebClient folder -->
+    <DisableFastUpToDateCheck>true</DisableFastUpToDateCheck>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
     <PlatformTarget>AnyCPU</PlatformTarget>
@@ -58,6 +60,11 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="ButtonPresser.cs" />
+    <Compile Include="Client.cs" />
+    <Compile Include="ClientMessage.cs" />
+    <Compile Include="Configuration.cs" />
+    <Compile Include="DefaultMapping.cs" />
     <Compile Include="EventMapping.cs" />
     <Compile Include="frmMain.cs">
       <SubType>Form</SubType>
@@ -65,10 +72,12 @@
     <Compile Include="frmMain.Designer.cs">
       <DependentUpon>frmMain.cs</DependentUpon>
     </Compile>
+    <Compile Include="GameAction.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Setup.cs" />
     <Compile Include="SimpleHTTPServer.cs" />
+    <Compile Include="TelemetryValues.cs" />
     <Compile Include="UAC.cs" />
     <EmbeddedResource Include="frmMain.resx">
       <DependentUpon>frmMain.cs</DependentUpon>
@@ -107,4 +116,21 @@
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <PropertyGroup>
+    <WebClientPath>$(MSBuildProjectDirectory)\..\WebClient\</WebClientPath>
+    <WebOutputPath>$(OutDir)web\</WebOutputPath>
+  </PropertyGroup>
+  <!-- The server looks for the client in the "web" folder next to the application -->
+  <Target Name="CopyWebClient" AfterTargets="Build">
+    <ItemGroup>
+      <WebClientFile Include="$(WebClientPath)**\*" Exclude="$(WebClientPath)*.psd;$(WebClientPath)template.json" />
+    </ItemGroup>
+    <Copy SourceFiles="@(WebClientFile)" DestinationFiles="@(WebClientFile->'$(WebOutputPath)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+  <!-- The template may have been changed with the template tool. It is replaced only by a newer default template, and a copy of it is kept -->
+  <Target Name="CopyTemplate" AfterTargets="CopyWebClient" Inputs="$(WebClientPath)template.json" Outputs="$(WebOutputPath)template.json">
+    <Copy Condition="Exists('$(WebOutputPath)template.json')" SourceFiles="$(WebOutputPath)template.json" DestinationFiles="$(WebOutputPath)template.$([System.DateTime]::Now.ToString('yyyyMMdd-HHmmss')).json" />
+    <Copy SourceFiles="$(WebClientPath)template.json" DestinationFiles="$(WebOutputPath)template.json" />
+    <Touch Files="$(WebOutputPath)template.json" />
+  </Target>
 </Project>

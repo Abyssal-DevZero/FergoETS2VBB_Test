@@ -179,7 +179,10 @@ namespace FergoETS2Template {
 				"AdblueWarningOn",
 				"OilPressureWarningOn",
 				"WaterTemperatureWarningOn",
-				"HazardLightsOn"
+				"HazardLightsOn",
+				"DifferentialLockOn",
+				"LiftAxleOn",
+				"TrailerLiftAxleOn"
 			});
 
 			//Icons
@@ -243,7 +246,12 @@ namespace FergoETS2Template {
 				"\uf124",
 				"\uf125",
 				"\uf126",
-				"\uf127"
+				"\uf127",
+				"\uf128",
+				"\uf129",
+				"\uf12A",
+				"\uf12B",
+				"\uf12C"
 			});
 		}
 

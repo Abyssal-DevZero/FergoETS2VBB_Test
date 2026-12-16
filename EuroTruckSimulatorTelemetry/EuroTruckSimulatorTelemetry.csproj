@@ -9,7 +9,7 @@
     <AppDesignerFolder>Properties</AppDesignerFolder>
     <RootNamespace>EuroTruckSimulatorTelemetry</RootNamespace>
     <AssemblyName>EuroTruckSimulatorTelemetry</AssemblyName>
-    <TargetFrameworkVersion>v4.5</TargetFrameworkVersion>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
@@ -43,8 +43,10 @@
     <Compile Include="Data\Ets2TelemetryDataReader.cs" />
     <Compile Include="Data\IEts2TelemetryData.cs" />
     <Compile Include="Data\Reader\Ets2TelemetryStructure.cs" />
+    <Compile Include="Data\Reader\NamedMemory.cs" />
     <Compile Include="Data\Reader\SharedProcessMemory.cs" />
     <Compile Include="Helpers\Ets2ProcessHelper.cs" />
+    <Compile Include="Input\Ets2GameInputs.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
