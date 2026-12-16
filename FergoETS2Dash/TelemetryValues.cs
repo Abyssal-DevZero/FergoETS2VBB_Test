@@ -75,7 +75,6 @@ namespace FergoETS2Dash {
 			values["data_limit"] = limit.ToString("N0");
 			AddFlag(values, "warn_data_speed", limit > 0 && speed > limit);
 
-			values["data_gear"] = FormatGear(truck.DisplayedGear);
 			values["data_cruise"] = truck.CruiseControlSpeed.ToString("N0");
 			values["data_oilp"] = truck.OilPressure.ToString("N0") + " psi";
 			values["data_oilt"] = truck.OilTemperature.ToString("N0") + " ºC";
@@ -150,10 +149,6 @@ namespace FergoETS2Dash {
 
 		private static void AddFlag(Dictionary<string, string> values, string name, bool isSet) {
 			values[name] = isSet ? "1" : "0";
-		}
-
-		private static string FormatGear(int gear) {
-			return gear > 0 ? gear.ToString() : gear == 0 ? "N" : "R" + -gear;
 		}
 
 		private static string FormatPercent(float factor) {

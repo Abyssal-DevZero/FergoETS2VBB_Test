@@ -49,8 +49,9 @@ html,body{
   margin-top: 0px;
 }
 
+/* Less space between the items on low screens, so all of them fit without scrolling */
 .sidebar_item_spaced {
-  margin: 15px;
+  margin: min(15px, 2vh) 15px;
 }
 
 .sidebar_item {
@@ -74,7 +75,7 @@ html,body{
 }
 
 .sidebar_large_text {
-  font-size: 500%;
+  font-size: 350%;
 }
 
 .sidebar_medium_text {
@@ -306,7 +307,7 @@ ul {
     font-size: 100%
   }
   .sidebar_large_text {
-    font-size: 500%;
+    font-size: 350%;
   }
   .sidebar_medium_text {
     font-size: 300%;
@@ -340,7 +341,7 @@ ul {
     font-size: 50%
   }
   .sidebar_large_text {
-    font-size: 250%;
+    font-size: 200%;
   }
   .sidebar_medium_text {
     font-size: 150%;
