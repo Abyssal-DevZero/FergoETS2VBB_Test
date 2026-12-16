@@ -90,6 +90,7 @@
 			this.dgvComandos.Size = new System.Drawing.Size(311, 216);
 			this.dgvComandos.TabIndex = 6;
 			this.dgvComandos.KeyDown += new System.Windows.Forms.KeyEventHandler(this.dgvComandos_KeyDown);
+			this.dgvComandos.PreviewKeyDown += new System.Windows.Forms.PreviewKeyDownEventHandler(this.dgvComandos_PreviewKeyDown);
 			// 
 			// colComando
 			// 

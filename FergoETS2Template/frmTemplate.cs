@@ -240,7 +240,10 @@ namespace FergoETS2Template {
 				"\uf121",
 				"\uf122",
 				"\uf123",
-				"\uf124"
+				"\uf124",
+				"\uf125",
+				"\uf126",
+				"\uf127"
 			});
 		}
 
