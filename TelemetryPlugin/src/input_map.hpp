@@ -10,7 +10,8 @@ namespace input {
 
 inline constexpr wchar_t kMapName[] = L"Local\\Ets2ButtonBoxInputs";
 
-inline constexpr std::uint32_t kRevision = 1;
+// Revision 1 registered actions that changed the behavior of the player's keys
+inline constexpr std::uint32_t kRevision = 2;
 inline constexpr std::size_t kMaxInputs = 128;
 inline constexpr std::size_t kNameSize = 32;
 

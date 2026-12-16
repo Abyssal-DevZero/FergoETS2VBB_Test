@@ -36,7 +36,7 @@ namespace FergoETS2Dash {
 
 			if (useGameInputs && gameInputs.Press(action)) {
 				release = () => gameInputs.Release(action);
-				description = "game input '" + action + "'";
+				description = "game action '" + action + "'";
 			} else if (key != Keys.None) {
 				Keyboard.KeyDown(key);
 				release = () => Keyboard.KeyUp(key);

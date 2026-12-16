@@ -5,13 +5,13 @@ using Ets.Telemetry.Server.Data.Reader;
 
 namespace Ets.Telemetry.Server.Input {
 	/// <summary>
-	/// Presses the inputs of the game directly, with the help of the telemetry plugin. No key is simulated, so nothing
-	/// has to be assigned in the game and no other window can receive it.
+	/// Presses actions of the game directly, with the help of the telemetry plugin. This is for actions that have no key
+	/// in the game, so nothing has to be assigned for them.
 	/// </summary>
 	public class Ets2GameInputs : IDisposable {
 		//Must match TelemetryPlugin/src/input_map.hpp byte by byte
 		const string MapName = "Local\\Ets2ButtonBoxInputs";
-		const uint SupportedRevision = 1;
+		const uint SupportedRevision = 2;
 		const int MaxInputs = 128;
 		const int NameSize = 32;
 

@@ -1,7 +1,7 @@
-// Lets the button box press the inputs of the game directly, without simulating a keyboard.
+// Lets the button box press actions of the game that have no key.
 //
 // The plugin registers a "semantical" input device. Its inputs trigger the actions of the game with the same name, so
-// no key needs to be assigned. Only the buttons listed below can be pressed, steering and pedals are not included.
+// no key needs to be assigned.
 
 #include <cstdint>
 
@@ -20,78 +20,20 @@ struct Action {
 	const char *displayName; // letters, digits, underscores, spaces and dots only
 };
 
+// Only actions without a default key in the game, and without a related action that has one.
+//
+// The game treats every input listed here as assigned, even if it is never pressed, and that changes what the keys of
+// the player do. With "engineelect", the engine key doesn't switch off the engine anymore. With "wipersback", the wiper
+// key doesn't switch off the wipers anymore. The button box presses the keys for everything that isn't listed.
+//
 // The button box shows the same list, see FergoETS2Dash/GameAction.cs
 constexpr Action kActions[] = {
-	{"engine", "Engine"},
-	{"engineelect", "Electricity"},
-	{"parkingbrake", "Parking brake"},
-	{"motorbrake", "Engine brake"},
-	{"engbraketog", "Engine brake toggle"},
-	{"trailerbrake", "Trailer brake"},
-	{"retarderup", "Retarder increase"},
-	{"retarderdown", "Retarder decrease"},
-	{"gearup", "Shift up"},
-	{"geardown", "Shift down"},
-	{"drive", "Shift to drive"},
-	{"reverse", "Shift to reverse"},
-	{"transemi", "Transmission mode"},
-	{"diflock", "Differential lock"},
-	{"liftaxle", "Truck lift axle"},
-	{"liftaxlet", "Trailer lift axle"},
-	{"attach", "Attach trailer"},
-	{"cruiectrl", "Cruise control"},
-	{"cruiectrlinc", "Cruise control increase"},
-	{"cruiectrldec", "Cruise control decrease"},
-	{"cruiectrlres", "Cruise control resume"},
-	{"light", "Light modes"},
-	{"lightoff", "Lights off"},
-	{"lightpark", "Parking lights on"},
-	{"lighton", "Low beam on"},
-	{"hblight", "High beam"},
-	{"lighthorn", "Light horn"},
-	{"beacon", "Beacon"},
-	{"lblinker", "Left blinker"},
-	{"rblinker", "Right blinker"},
-	{"flasher4way", "Hazard lights"},
-	{"wipers", "Wipers"},
-	{"wipersback", "Wipers back"},
-	{"horn", "Horn"},
-	{"airhorn", "Air horn"},
-	{"rwinopen", "Open right window"},
-	{"rwinclose", "Close right window"},
-	{"lwinopen", "Open left window"},
-	{"lwinclose", "Close left window"},
-	{"radio", "Audio player"},
-	{"radionext", "Next radio station"},
-	{"radioprev", "Previous radio station"},
 	{"radioup", "Radio volume up"},
 	{"radiodown", "Radio volume down"},
-	{"navmap", "World map"},
-	{"cycl_zoom", "Convoy map zoom"},
-	{"name_tags", "Convoy name tags"},
-	{"mpptt", "Convoy push to talk"},
-	{"display", "Dashboard display"},
-	{"dashmapzoom", "Dashboard map zoom"},
-	{"tripreset", "Trip reset"},
-	{"showmirrors", "Mirrors"},
-	{"showhud", "Route advisor"},
-	{"advpagen", "Route advisor next page"},
-	{"advpagep", "Route advisor previous page"},
-	{"adjuster", "Adjuster"},
-	{"cam1", "Interior camera"},
-	{"cam2", "Chase camera"},
-	{"cam3", "Top down camera"},
-	{"cam4", "Roof camera"},
-	{"cam5", "Window camera"},
-	{"cam6", "Bumper camera"},
-	{"cam7", "Wheel camera"},
-	{"cam8", "Drive by camera"},
-	{"camcycle", "Next camera"},
-	{"quickpark", "Quick park"},
-	{"activate", "Activate"},
-	{"quicksave", "Quick save"},
-	{"quickload", "Quick load"},
-	{"screenshot", "Screenshot"},
+	{"radionext", "Next radio station"},
+	{"radioprev", "Previous radio station"},
+	{"liftaxle", "Truck lift axle"},
+	{"liftaxlet", "Trailer lift axle"},
 };
 constexpr std::uint32_t kActionCount = sizeof(kActions) / sizeof(kActions[0]);
 static_assert(kActionCount <= kMaxInputs);

@@ -130,7 +130,7 @@
 			this.chkGameInputs.Name = "chkGameInputs";
 			this.chkGameInputs.Size = new System.Drawing.Size(380, 17);
 			this.chkGameInputs.TabIndex = 10;
-			this.chkGameInputs.Text = "Press the game actions directly (if not possible, the keys are pressed)";
+			this.chkGameInputs.Text = "Use the selected game actions (if not possible, the keys are pressed)";
 			this.chkGameInputs.UseVisualStyleBackColor = true;
 			this.chkGameInputs.CheckedChanged += new System.EventHandler(this.chkGameInputs_CheckedChanged);
 			// 
@@ -171,7 +171,7 @@
 			this.lblInputs.Name = "lblInputs";
 			this.lblInputs.Size = new System.Drawing.Size(97, 13);
 			this.lblInputs.TabIndex = 8;
-			this.lblInputs.Text = "No game for inputs";
+			this.lblInputs.Text = "No game for actions";
 			// 
 			// label1
 			// 

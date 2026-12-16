@@ -46,13 +46,13 @@ To configure the action of each button, click `Map commands` on the server windo
 
 PS.: The release already comes with a preset configuration compatible with the default ETS2 keybindings.
 
-## Game actions
+## Keys and game actions
 
-With the telemetry plugin from this repository, the buttons press the actions of the game directly. No key is simulated, so nothing has to be assigned in the game, and no other window can receive the key presses.
+The buttons press the same keys that you have on your keyboard, so you can use both at any time. Change the key with `Map commands` if you use other keys in the game.
 
-The `Game action` column of the command list shows what each button does. Select `(press the key)` if a button should press its key instead. The keys are also used when the plugin is missing or outdated, or when you uncheck `Press the game actions directly`. The status in the window shows what is currently used.
+ETS2 has no default key for the radio volume, the radio stations and the lift axles. With the telemetry plugin from this repository, the buttons press these actions in the game directly, so you don't need to assign anything. The `Game action` column of the command list shows which buttons do that.
 
-When the keys are used, the radio volume and the stations need keys that you assign in the game, because ETS2 has no default ones. The buttons for the radio volume are preset to `,` and `.`.
+If the plugin is missing or outdated, or when you uncheck `Use the selected game actions`, these buttons press their key too. You then have to assign it in the game. The radio volume is preset to `,` and `.`, the others have no key. The status in the window shows what is currently used.
 
 ## Pages
 

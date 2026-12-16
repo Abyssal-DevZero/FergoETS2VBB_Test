@@ -378,10 +378,10 @@ namespace FergoETS2Dash {
 
 		private void ShowInputStatus(bool isGameRunning) {
 			if (!config.UseGameInputs)
-				ShowStatus(lblInputs, false, "", "Using keys");
+				ShowStatus(lblInputs, false, "", "Keys only");
 			else
-				ShowStatus(lblInputs, isGameRunning && gameInputs.IsAvailable, "Using game inputs",
-					isGameRunning ? "Using keys (old plugin)" : "No game for inputs");
+				ShowStatus(lblInputs, isGameRunning && gameInputs.IsAvailable, "Keys and game actions",
+					isGameRunning ? "Keys only (old plugin)" : "No game for actions");
 		}
 
 		private static void ShowStatus(Label label, bool isGood, string goodText, string badText) {
