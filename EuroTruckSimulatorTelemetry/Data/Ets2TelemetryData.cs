@@ -117,6 +117,11 @@ namespace Ets.Telemetry.Server.Data {
 		public float Fuel => _rawData.Struct.fuel;
 		public float FuelCapacity => _rawData.Struct.fuelCapacity;
 		public float FuelAverageConsumption => _rawData.Struct.fuelAvgConsumption;
+
+		//No truck gets below 5 l/100km, so anything lower means the game has no usable average yet
+		const float MinPlausibleConsumption = 0.05f;
+		public float FuelRange => FuelAverageConsumption >= MinPlausibleConsumption ? Fuel / FuelAverageConsumption : -1;
+
 		public float FuelWarningFactor => _rawData.Struct.fuelWarningFactor;
 		public bool FuelWarningOn => _rawData.Struct.fuelWarning != 0;
 		public float WearEngine => _rawData.Struct.wearEngine;

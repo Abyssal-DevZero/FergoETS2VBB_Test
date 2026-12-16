@@ -9,6 +9,7 @@ buttons = document.getElementsByClassName("grid_botao");
 $.ajax({
   url: "template.json",
   async: false,
+  cache: false,
   dataType: 'json',
   success: function (response) {
     pages = response;
@@ -22,6 +23,8 @@ function ShowPage(page) {
             buttons[i].children[0].children[1].innerHTML = pages[page].button[i].name;
             buttons[i].children[0].children[0].style.color = pages[page].button[i].colorOff;
             buttons[i].id = pages[page].button[i].id;
+            //Slots without an id are not used by the template
+            buttons[i].style.visibility = pages[page].button[i].id ? "visible" : "hidden";
         }
         currentPage = page;
     }
@@ -67,10 +70,13 @@ function Update(inputStream) {
 
 //Envia o pressionamento de um botao
 function SendCommand(command) {
+    var isDown = command.split('@')[1] == "down";
+
+    //The page changes only when the button is pressed, otherwise releasing it would change the page again
     if (command.substr(0, 9) == "next_page") {
-        ShowPage(currentPage + 1);
+        if (isDown) ShowPage(currentPage + 1);
     } else if (command.substr(0, 9) == "prev_page") {
-        ShowPage(currentPage - 1);
+        if (isDown) ShowPage(currentPage - 1);
     } else {
         if (!DEBUG) {
             if (socketConnected)
@@ -78,25 +84,37 @@ function SendCommand(command) {
         } 
     }
 }
-    
+
+//The page may change while a button is held, so the release must go to the command that was pressed
+function PressButton(button) {
+    button.pressedId = button.id;
+    SendCommand(button.pressedId + "@down");
+}
+
+function ReleaseButton(button) {
+    if (button.pressedId) {
+        SendCommand(button.pressedId + "@up");
+        button.pressedId = null;
+    }
+}
 
 $(document).ready(function() {
     $('.grid_botao').on("touchstart", function(e) {
-        SendCommand(this.id + "@down");
+        PressButton(this);
         e.preventDefault();
     });
 
     $('.grid_botao').on("mousedown", function(e) {
-        SendCommand(this.id + "@down");
+        PressButton(this);
     });
 
     $('.grid_botao').on("touchend", function(e) {
-        SendCommand(this.id + "@up");
+        ReleaseButton(this);
         e.preventDefault();
     });
 
     $('.grid_botao').on("mouseup", function(e) {
-        SendCommand(this.id + "@up");
+        ReleaseButton(this);
     });
 });
 

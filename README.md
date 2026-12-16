@@ -46,9 +46,19 @@ To configure the action of each button, click `Map commands` on the server windo
 
 PS.: The release already comes with a preset configuration compatible with the default ETS2 keybindings.
 
+## Radio volume, convoy map zoom and fuel range
+
+* **Convoy map zoom** (second page) presses `TAB`, the default ETS2 key for changing the zoom of the convoy map overlay. The overlay must be open, so the `World map` button is also on that page.
+* **Radio volume -** and **Radio volume +** (second page) press `,` and `.`. ETS2 has no default key for the radio volume, so you need to assign them once in the game: in the key settings, select the radio volume action and press the matching key (or the virtual button).
+* **Fuel range** is shown below the fuel level. It is the current fuel divided by the average consumption reported by the game, so it changes with your load and driving style. It shows `--` while the game has no average yet.
+
+The three keys are added to your existing configuration the first time you run this version. You can change them with `Map commands`, like any other button.
+
 # Template Tool
 
 Since version 0.2a, the package now includes a templating tool that allows you to customize the client buttons to your own liking, including custom icons, text and colors. It also enables support for multiple pages, so you can now have more than 16 buttons to control your simulator.
+
+Buttons without an ID are hidden on the client. If the newer icons show up as empty boxes in the tool, install `icones.otf` again.
 
 # Screenshots
 

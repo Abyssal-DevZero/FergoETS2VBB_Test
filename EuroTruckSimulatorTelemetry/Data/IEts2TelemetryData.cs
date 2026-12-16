@@ -218,6 +218,12 @@ namespace Ets.Telemetry.Server.Data {
 		/// Example: 0.4923077
 		/// </summary>
 		float FuelAverageConsumption { get; }
+		/// <summary>
+		/// Estimated distance (in km) that can still be driven with the current fuel,
+		/// based on the average consumption. Negative while the average is not known yet.
+		/// Example: 1415.3
+		/// </summary>
+		float FuelRange { get; }
 
 		/// <summary>
 		/// Steering received from input (-1;1).

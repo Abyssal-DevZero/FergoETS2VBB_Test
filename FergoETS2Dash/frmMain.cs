@@ -33,11 +33,21 @@ namespace FergoETS2Dash {
 			{ "data_cruise","" },
 			{ "data_fuel", "" },
 			{ "data_fuelc", "" },
+			{ "data_range", "" },
 			{ "data_oilp", "" },
 			{ "data_oilt", "" },
 			{ "data_watert", ""},
 			{ "data_airpr", "" },
 			{ "data_limit", "" }
+		};
+
+		//Commands that newer versions added to the default template, with the key each one is preset to.
+		//The convoy map zoom is TAB by default in ETS2. The radio volume has no default key in the game,
+		//so it uses two keys that ETS2 leaves free (they must be assigned in the game's key settings).
+		static readonly EventMapping[] newDefaultMaps = {
+			new EventMapping { Nome = "btn_convoyzoom", FriendlyKey = Keys.Tab.ToString(), KeyCode = Keys.Tab },
+			new EventMapping { Nome = "btn_radiovolup", FriendlyKey = Keys.OemPeriod.ToString(), KeyCode = Keys.OemPeriod },
+			new EventMapping { Nome = "btn_radiovoldown", FriendlyKey = Keys.Oemcomma.ToString(), KeyCode = Keys.Oemcomma }
 		};
 
 		public frmMain() {
@@ -254,6 +264,7 @@ namespace FergoETS2Dash {
 			//Saves the current settings to disk
 			using (StreamWriter sw = new StreamWriter("config.cfg")) {
 				sw.WriteLine("port|" + txtPort.Text);
+				sw.WriteLine("defaults|1");
 				foreach (EventMapping mapeamento in keyMaps) {
 					sw.WriteLine($"{mapeamento.Nome}|{mapeamento.FriendlyKey}|{(int)mapeamento.KeyCode}");
 				}
@@ -285,6 +296,7 @@ namespace FergoETS2Dash {
 				variaveis["data_gear"] = data.Truck.DisplayedGear >= 0 ? data.Truck.DisplayedGear.ToString("N0") : "R" + Math.Abs(data.Truck.DisplayedGear).ToString();
 				variaveis["data_cruise"] = data.Truck.CruiseControlSpeed.ToString("N0");
 				variaveis["data_fuel"] = data.Truck.Fuel.ToString("N0") + " / " + data.Truck.FuelCapacity.ToString() + " liters";
+				variaveis["data_range"] = (data.Truck.FuelRange >= 0 ? data.Truck.FuelRange.ToString("N0") : "--") + " km left";
 				variaveis["data_oilp"] = data.Truck.OilPressure.ToString("N0") + " psi";
 				variaveis["data_oilt"] = data.Truck.OilTemperature.ToString("N0") + " ºC";
 				variaveis["data_watert"] = data.Truck.WaterTemperature.ToString("N0") + " ºC";
@@ -363,6 +375,8 @@ namespace FergoETS2Dash {
 			lblETS.ForeColor = Color.DarkRed;
 			lblServidor.ForeColor = Color.DarkRed;
 
+			bool hasNewDefaults = false;
+
 			//Loads the settings file
 			if (File.Exists("config.cfg")) {
 				using (StreamReader sr = new StreamReader("config.cfg")) {
@@ -375,11 +389,14 @@ namespace FergoETS2Dash {
 							Keys vk = (Keys)Convert.ToInt32(split[2]);
 							keyMaps.Add(new EventMapping { Nome = split[0], FriendlyKey = split[1], KeyCode = vk });
 						} else if (split.Length == 2) {
-							if (split[0] == "port")
+							if (split[0] == "port") {
 								if (int.TryParse(split[1], out int port))
 									txtPort.Text = port.ToString();
 								else
 									txtPort.Text = "8080";
+							} else if (split[0] == "defaults") {
+								hasNewDefaults = true;
+							}
 						}
 
 					}
@@ -387,11 +404,25 @@ namespace FergoETS2Dash {
 				}
 			}
 
+			//Adds the new default mappings to configurations saved by older versions. This is done only once,
+			//so mappings that the user already has are kept and the ones that are deleted later stay deleted
+			if (!hasNewDefaults) {
+				foreach (EventMapping map in newDefaultMaps)
+					if (!keyMaps.Exists(d => d.Nome == map.Nome))
+						keyMaps.Add(map);
+			}
+
 			UpdateList();
 
 			this.Activate();
 
 			this.Text += " v" + Assembly.GetExecutingAssembly().GetName().Version;
+		}
+
+		//The grid uses some keys (such as TAB) to move the focus, so they would never reach the KeyDown event below
+		private void dgvComandos_PreviewKeyDown(object sender, PreviewKeyDownEventArgs e) {
+			if (isMapping && dgvComandos.CurrentCell != null && dgvComandos.CurrentCell.ColumnIndex == 1)
+				e.IsInputKey = true;
 		}
 
 		private void dgvComandos_KeyDown(object sender, KeyEventArgs e) {
@@ -406,6 +437,9 @@ namespace FergoETS2Dash {
 						existing.FriendlyKey = existing.KeyCode.ToString();
 
 						dgvComandos.CurrentRow.Cells[1].Value = existing.FriendlyKey;
+
+						//Keeps the grid from also using the key to move to another cell
+						e.Handled = true;
 					}
 
 				}
