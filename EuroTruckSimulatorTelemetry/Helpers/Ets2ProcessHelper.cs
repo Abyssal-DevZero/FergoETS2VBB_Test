@@ -1,10 +1,11 @@
 ﻿using System;
 using System.Diagnostics;
-using System.Threading;
 
 namespace Ets.Telemetry.Server.Helpers {
 	public static class Ets2ProcessHelper {
-		static long _lastCheckTime;
+		const int CheckInterval = 1000;
+
+		static int _lastCheckTime = Environment.TickCount - CheckInterval;
 		static bool _cachedRunningFlag;
 
 		/// <summary>
@@ -18,29 +19,27 @@ namespace Ets.Telemetry.Server.Helpers {
 		/// <returns>True if ETS2 process is run, false otherwise.</returns>
 		public static bool IsEts2Running {
 			get {
-				if (DateTime.Now - new DateTime(Interlocked.Read(ref _lastCheckTime)) > TimeSpan.FromSeconds(1)) {
-					Interlocked.Exchange(ref _lastCheckTime, DateTime.Now.Ticks);
-					var processes = Process.GetProcesses();
-					foreach (Process process in processes) {
-						try {
-							bool running = process.MainWindowTitle.StartsWith("Euro Truck Simulator 2") &&
-										   process.ProcessName == "eurotrucks2"
-										   || (process.MainWindowTitle.StartsWith("American Truck Simulator") &&
-										   process.ProcessName == "amtrucks");
-							if (running) {
-								_cachedRunningFlag = true;
-								LastRunningGameName = process.ProcessName == "eurotrucks2" ? "ETS2" : "ATS";
-								return _cachedRunningFlag;
-							}
-						}
-						// ReSharper disable once EmptyGeneralCatchClause
-						catch {
-						}
-					}
-					_cachedRunningFlag = false;
+				if (Environment.TickCount - _lastCheckTime >= CheckInterval) {
+					_lastCheckTime = Environment.TickCount;
+
+					if (IsProcessRunning("eurotrucks2"))
+						LastRunningGameName = "ETS2";
+					else if (IsProcessRunning("amtrucks"))
+						LastRunningGameName = "ATS";
+					else
+						return _cachedRunningFlag = false;
+
+					_cachedRunningFlag = true;
 				}
 				return _cachedRunningFlag;
 			}
+		}
+
+		static bool IsProcessRunning(string name) {
+			Process[] processes = Process.GetProcessesByName(name);
+			foreach (Process process in processes)
+				process.Dispose();
+			return processes.Length > 0;
 		}
 	}
 }

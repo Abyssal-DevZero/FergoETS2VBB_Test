@@ -11,8 +11,8 @@ namespace telemetry {
 
 inline constexpr wchar_t kMapName[] = L"Local\\Ets2TelemetryServer";
 
-// Funbit's versions end at 10, revision 11 added fuelRange
-inline constexpr std::uint32_t kRevision = 11;
+// Funbit's versions end at 10
+inline constexpr std::uint32_t kRevision = 12;
 
 inline constexpr std::size_t kStringSize = 64;
 using String = char[kStringSize];
@@ -161,7 +161,7 @@ struct Data {
 	char shifterType[16];
 
 	float localScale;
-	std::int32_t nextRestStop; // in minutes
+	std::int32_t nextRestStop; // in minutes, the lowest possible number while it is unknown (since revision 12)
 	Placement trailerPlacement;
 
 	std::int32_t displayedGear;
@@ -171,6 +171,15 @@ struct Data {
 
 	// Revision 11
 	float fuelRange; // in km, as estimated by the game. Negative while the game has no estimate
+
+	// Revision 12
+	bool differentialLock;
+	bool liftAxle;
+	bool trailerLiftAxle;
+	bool unusedRevision12;
+	float wearTrailerBody;
+	float wearTrailerWheels;
+	float cargoDamage;
 };
 
 inline constexpr std::size_t kMapSize = 16 * 1024;
@@ -197,6 +206,8 @@ static_assert(offsetof(Data, truckMake) == 688);
 static_assert(offsetof(Data, fuelWarningFactor) == 880);
 static_assert(offsetof(Data, displayedGear) == 996);
 static_assert(offsetof(Data, fuelRange) == 1012);
+static_assert(offsetof(Data, differentialLock) == 1016);
+static_assert(offsetof(Data, cargoDamage) == 1028);
 static_assert(offsetof(Map, truckId) == kIdsOffset);
 static_assert(sizeof(Map) == kMapSize);
 

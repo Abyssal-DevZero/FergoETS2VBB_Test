@@ -1,17 +1,17 @@
-// Telemetry plugin for Euro Truck Simulator 2.
+// Copies the telemetry values of the game to shared memory, where the button box reads them.
 //
-// The game loads this DLL and calls it on its main thread. It copies the telemetry values to shared memory,
-// where the button box reads them. It doesn't touch the disk or the network, and it doesn't change the game.
+// The game loads this DLL and calls it on its main thread. It doesn't touch the disk or the network.
 //
 // Based on ets2-sdk-plugin by nlhans and Funbit (MIT license, see LICENSE).
 
 #include <cmath>
 #include <cstdint>
-#include <cstdio>
 #include <cstring>
 #include <limits>
 
+#include "game_log.hpp"
 #include "shared_map.hpp"
+#include "telemetry_map.hpp"
 
 #include "scssdk_telemetry.h"
 #include "eurotrucks2/scssdk_telemetry_eut2.h"
@@ -21,19 +21,14 @@ namespace {
 using namespace telemetry;
 
 constexpr float kUnknownRange = -1.0f;
+constexpr std::int32_t kUnknownRestStop = (std::numeric_limits<std::int32_t>::min)();
 
-SharedMap sharedMap;
-scs_log_t gameLog = nullptr;
+SharedMap<Map> sharedMap(kMapName);
+GameLog gameLog;
 
 bool hasLastTimestamp = false;
 scs_timestamp_t lastTimestamp = 0;
 scs_timestamp_t continuousTime = 0;
-
-void log(const scs_log_type_t type, const char *message, const char *detail = "") {
-	char line[256];
-	std::snprintf(line, sizeof(line), "[ets2-telemetry-server] %s%s", message, detail);
-	gameLog(type, line);
-}
 
 // Copies as much as fits without cutting a UTF-8 character in half. The rest is zeroed, so the result is always
 // terminated and nothing is left over from a longer value.
@@ -89,10 +84,14 @@ SCSAPI_VOID storePlacement(const scs_string_t, const scs_u32_t, const scs_value_
 	}
 }
 
-// Unlike the other values, the last known range must not stay when the game stops providing it
+// Unlike the other values, the last known range and rest stop must not stay when the game stops providing them
 SCSAPI_VOID storeRange(const scs_string_t, const scs_u32_t, const scs_value_t *const value, const scs_context_t context) {
 	const float range = value != nullptr ? value->value_float.value : kUnknownRange;
 	*static_cast<float *>(context) = std::isfinite(range) && range >= 0.0f ? range : kUnknownRange;
+}
+
+SCSAPI_VOID storeRestStop(const scs_string_t, const scs_u32_t, const scs_value_t *const value, const scs_context_t context) {
+	*static_cast<std::int32_t *>(context) = value != nullptr ? value->value_s32.value : kUnknownRestStop;
 }
 
 class ChannelRegistry {
@@ -106,12 +105,13 @@ public:
 	void add(const char *name, Vector &target) { add(name, SCS_VALUE_TYPE_fvector, storeVector, &target); }
 	void add(const char *name, Placement &target) { add(name, SCS_VALUE_TYPE_dplacement, storePlacement, &target); }
 	void addRange(const char *name, float &target) { add(name, SCS_VALUE_TYPE_float, storeRange, &target); }
+	void addRestStop(const char *name, std::int32_t &target) { add(name, SCS_VALUE_TYPE_s32, storeRestStop, &target); }
 
 private:
 	// A channel that the game doesn't know is not an error, its value just stays at the default
 	void add(const char *name, scs_value_type_t type, scs_telemetry_channel_callback_t callback, void *target) {
 		if (params_.register_for_channel(name, SCS_U32_NIL, type, SCS_TELEMETRY_CHANNEL_FLAG_no_value, callback, target) != SCS_RESULT_ok)
-			log(SCS_LOG_TYPE_warning, "The game does not provide ", name);
+			gameLog.warning("The game does not provide ", name);
 	}
 
 	const scs_telemetry_init_params_v100_t &params_;
@@ -122,11 +122,14 @@ void registerChannels(const scs_telemetry_init_params_v100_t &params, Data &data
 
 	channels.add(SCS_TELEMETRY_CHANNEL_game_time, data.gameTime);
 	channels.add(SCS_TELEMETRY_CHANNEL_local_scale, data.localScale);
-	channels.add(SCS_TELEMETRY_CHANNEL_next_rest_stop, data.nextRestStop);
+	channels.addRestStop(SCS_TELEMETRY_CHANNEL_next_rest_stop, data.nextRestStop);
 
 	channels.add(SCS_TELEMETRY_TRAILER_CHANNEL_connected, data.trailerAttached);
 	channels.add(SCS_TELEMETRY_TRAILER_CHANNEL_world_placement, data.trailerPlacement);
 	channels.add(SCS_TELEMETRY_TRAILER_CHANNEL_wear_chassis, data.wearTrailer);
+	channels.add(SCS_TELEMETRY_TRAILER_CHANNEL_wear_body, data.wearTrailerBody);
+	channels.add(SCS_TELEMETRY_TRAILER_CHANNEL_wear_wheels, data.wearTrailerWheels);
+	channels.add(SCS_TELEMETRY_JOB_CHANNEL_cargo_damage, data.cargoDamage);
 
 	channels.add(SCS_TELEMETRY_TRUCK_CHANNEL_speed, data.speed);
 	channels.add(SCS_TELEMETRY_TRUCK_CHANNEL_local_linear_acceleration, data.acceleration);
@@ -162,6 +165,9 @@ void registerChannels(const scs_telemetry_init_params_v100_t &params, Data &data
 	channels.add(SCS_TELEMETRY_TRUCK_CHANNEL_parking_brake, data.parkingBrake);
 	channels.add(SCS_TELEMETRY_TRUCK_CHANNEL_motor_brake, data.motorBrake);
 	channels.add(SCS_TELEMETRY_TRUCK_CHANNEL_wipers, data.wipers);
+	channels.add(SCS_TELEMETRY_TRUCK_CHANNEL_differential_lock, data.differentialLock);
+	channels.add(SCS_TELEMETRY_TRUCK_CHANNEL_lift_axle, data.liftAxle);
+	channels.add(SCS_TELEMETRY_TRUCK_CHANNEL_trailer_lift_axle, data.trailerLiftAxle);
 
 	channels.add(SCS_TELEMETRY_TRUCK_CHANNEL_lblinker, data.blinkerLeftActive);
 	channels.add(SCS_TELEMETRY_TRUCK_CHANNEL_rblinker, data.blinkerRightActive);
@@ -375,10 +381,10 @@ SCSAPI_RESULT scs_telemetry_init(const scs_u32_t version, const scs_telemetry_in
 		return SCS_RESULT_unsupported;
 
 	const auto &init = *static_cast<const scs_telemetry_init_params_v100_t *>(params);
-	gameLog = init.common.log;
+	gameLog.attach(init.common.log);
 
 	if (!sharedMap.open()) {
-		log(SCS_LOG_TYPE_error, "Could not create the shared memory");
+		gameLog.error("Could not create the shared memory for the telemetry");
 		return SCS_RESULT_generic_error;
 	}
 
@@ -393,6 +399,7 @@ SCSAPI_RESULT scs_telemetry_init(const scs_u32_t version, const scs_telemetry_in
 	data.truckIdOffset = offsetof(Map, truckId);
 	data.cargoAccessoryIdOffset = offsetof(Map, cargoAccessoryId);
 	data.fuelRange = kUnknownRange;
+	data.nextRestStop = kUnknownRestStop;
 
 	const bool eventsRegistered =
 		init.register_for_event(SCS_TELEMETRY_EVENT_frame_start, onFrameStart, nullptr) == SCS_RESULT_ok &&
@@ -401,7 +408,7 @@ SCSAPI_RESULT scs_telemetry_init(const scs_u32_t version, const scs_telemetry_in
 		init.register_for_event(SCS_TELEMETRY_EVENT_configuration, onConfiguration, nullptr) == SCS_RESULT_ok;
 
 	if (!eventsRegistered) {
-		log(SCS_LOG_TYPE_error, "Could not register for the game events");
+		gameLog.error("Could not register for the game events");
 		sharedMap.close();
 		return SCS_RESULT_generic_error;
 	}
@@ -412,7 +419,7 @@ SCSAPI_RESULT scs_telemetry_init(const scs_u32_t version, const scs_telemetry_in
 
 	char revision[16];
 	std::snprintf(revision, sizeof(revision), "%u", static_cast<unsigned>(kRevision));
-	log(SCS_LOG_TYPE_message, "Ready, revision ", revision);
+	gameLog.message("Telemetry is ready, revision ", revision);
 	return SCS_RESULT_ok;
 }
 

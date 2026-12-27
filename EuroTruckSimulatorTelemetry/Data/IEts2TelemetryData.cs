@@ -30,8 +30,8 @@ namespace Ets.Telemetry.Server.Data {
 
 	public interface IEts2Game {
 		/// <summary>
-		/// Indicates whether the telemetry server is connected
-		/// to the simulator (ETS) or not.
+		/// Indicates whether the simulator (ETS) is running
+		/// and provides telemetry data or not.
 		/// </summary>
 		bool Connected { get; }
 
@@ -69,6 +69,12 @@ namespace Ets.Telemetry.Server.Data {
 		/// Example: "0001-01-01T10:52:00Z"
 		/// </summary>
 		DateTime NextRestStopTime { get; }
+		/// <summary>
+		/// Minutes until the driver has to rest, in in-game time. Negative when it is overdue,
+		/// null if the game doesn't provide the value.
+		/// Example: 652
+		/// </summary>
+		int? MinutesToRestStop { get; }
 		/// <summary>
 		/// Scale applied to distance and time to compensate 
 		/// for the scale of the map (e.g. 1s of real time corresponds 
@@ -414,6 +420,18 @@ namespace Ets.Telemetry.Server.Data {
 		/// Indicates whether wipers are currently turned on or off.
 		/// </summary>
 		bool WipersOn { get; }
+		/// <summary>
+		/// Indicates whether the differential lock is enabled or not.
+		/// </summary>
+		bool DifferentialLockOn { get; }
+		/// <summary>
+		/// Indicates whether the lift axle of the truck is set to the lifted state or not.
+		/// </summary>
+		bool LiftAxleOn { get; }
+		/// <summary>
+		/// Indicates whether the lift axle of the trailer is set to the lifted state or not.
+		/// </summary>
+		bool TrailerLiftAxleOn { get; }
 
 		/// <summary>
 		/// Is the parking brake enabled or not.
@@ -640,10 +658,22 @@ namespace Ets.Telemetry.Server.Data {
 		/// </summary>
 		IEts2Placement Placement { get; }
 		/// <summary>
-		/// Current level of trailer wear/damage between 0 (min) and 1 (max).
+		/// Current level of trailer chassis wear/damage between 0 (min) and 1 (max).
 		/// Example: 0.0314717
 		/// </summary>
 		float Wear { get; }
+		/// <summary>
+		/// Current level of trailer body wear/damage between 0 (min) and 1 (max).
+		/// </summary>
+		float WearBody { get; }
+		/// <summary>
+		/// Current level of trailer wheels wear/damage between 0 (min) and 1 (max).
+		/// </summary>
+		float WearWheels { get; }
+		/// <summary>
+		/// Current level of cargo damage between 0 (min) and 1 (max).
+		/// </summary>
+		float CargoDamage { get; }
 	}
 
 	/*

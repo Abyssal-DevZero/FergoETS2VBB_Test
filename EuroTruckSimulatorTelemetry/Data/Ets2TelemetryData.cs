@@ -44,14 +44,24 @@ namespace Ets.Telemetry.Server.Data {
 		}
 
 		public bool Connected => _rawData.Struct.ets2_telemetry_plugin_revision != 0 &&
-								 Ets2ProcessHelper.IsEts2Running &&
-								 _rawData.Struct.timeAbsolute != 0;
+								 Ets2ProcessHelper.IsEts2Running;
 
 		public string GameName => Ets2ProcessHelper.LastRunningGameName;
 		public bool Paused => _rawData.Struct.paused != 0;
 		public DateTime Time => Ets2TelemetryData.MinutesToDate(_rawData.Struct.timeAbsolute);
 		public float TimeScale => _rawData.Struct.localScale;
-		public DateTime NextRestStopTime => Ets2TelemetryData.MinutesToDate(_rawData.Struct.nextRestStop);
+		public DateTime NextRestStopTime => Ets2TelemetryData.MinutesToDate(Math.Max(_rawData.Struct.nextRestStop, 0));
+
+		//Older plugins don't tell an unknown value from zero
+		const int UnknownRestStop = int.MinValue;
+		const uint RestStopRevision = 12;
+		public int? MinutesToRestStop {
+			get {
+				int minutes = _rawData.Struct.nextRestStop;
+				bool isUnknown = minutes == UnknownRestStop || (minutes == 0 && _rawData.Struct.ets2_telemetry_plugin_revision < RestStopRevision);
+				return isUnknown ? (int?)null : minutes;
+			}
+		}
 		public string Version => $"{_rawData.Struct.ets2_version_major}.{_rawData.Struct.ets2_version_minor}";
 		public string TelemetryPluginVersion => _rawData.Struct.ets2_telemetry_plugin_revision.ToString();
 	}
@@ -155,6 +165,9 @@ namespace Ets.Telemetry.Server.Data {
 		public bool EngineOn => _rawData.Struct.engineEnabled != 0;
 		public bool ElectricOn => _rawData.Struct.electricEnabled != 0;
 		public bool WipersOn => _rawData.Struct.wipers != 0;
+		public bool DifferentialLockOn => _rawData.Struct.differentialLock != 0;
+		public bool LiftAxleOn => _rawData.Struct.liftAxle != 0;
+		public bool TrailerLiftAxleOn => _rawData.Struct.trailerLiftAxle != 0;
 		public int RetarderBrake => _rawData.Struct.retarderBrake;
 		public int RetarderStepCount => (int)_rawData.Struct.retarderStepCount;
 		public bool ParkBrakeOn => _rawData.Struct.parkBrake != 0;
@@ -264,6 +277,9 @@ namespace Ets.Telemetry.Server.Data {
 		public float Mass => _rawData.Struct.trailerMass;
 
 		public float Wear => _rawData.Struct.wearTrailer;
+		public float WearBody => _rawData.Struct.wearTrailerBody;
+		public float WearWheels => _rawData.Struct.wearTrailerWheels;
+		public float CargoDamage => _rawData.Struct.cargoDamage;
 
 		public IEts2Placement Placement => new Ets2Placement(
 			_rawData.Struct.trailerCoordinateX,

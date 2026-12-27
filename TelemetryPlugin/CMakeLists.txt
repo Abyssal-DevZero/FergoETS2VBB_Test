@@ -9,7 +9,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 	set(CMAKE_BUILD_TYPE Release)
 endif()
 
-add_library(ets2-telemetry-server MODULE src/plugin.cpp src/plugin.def)
+add_library(ets2-telemetry-server MODULE src/telemetry.cpp src/input.cpp src/plugin.def)
 set_target_properties(ets2-telemetry-server PROPERTIES PREFIX "")
 target_compile_features(ets2-telemetry-server PRIVATE cxx_std_17)
 target_include_directories(ets2-telemetry-server SYSTEM PRIVATE scs_sdk/include)

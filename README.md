@@ -28,7 +28,7 @@ https://forum.scssoft.com/viewtopic.php?f=34&t=283591
 
 Fergo ETS2 VBB makes use of the `ets2-telemetry-server.dll` plugin. It is a modernized version of the plugin created by [nlhans](https://github.com/nlhans) and [Funbit](https://github.com/Funbit), and its source is in the `TelemetryPlugin` folder. If desired, the pre-compiled files are available in the `ETS2 Telemetry Plugins` folder of this repository. Just copy the contents of that folder into your ETS2 `bin` directory (e.g. `C:\Program Files\Steam\steamapps\common\Euro Truck Simulator 2\bin`)
 
-You will also need `.NET Framework 4.6.1`
+You will also need `.NET Framework 4.8`, which is part of current Windows versions.
 
 # Download 
 
@@ -46,13 +46,37 @@ To configure the action of each button, click `Map commands` on the server windo
 
 PS.: The release already comes with a preset configuration compatible with the default ETS2 keybindings.
 
-## Radio volume, convoy map zoom and fuel range
+## Keys and game actions
 
-* **Convoy map zoom** (second page) presses `TAB`, the default ETS2 key for changing the zoom of the convoy map overlay. The overlay must be open, so the `World map` button is also on that page.
-* **Radio volume -** and **Radio volume +** (second page) press `,` and `.`. ETS2 has no default key for the radio volume, so you need to assign them once in the game: in the key settings, select the radio volume action and press the matching key (or the virtual button).
-* **Fuel range** is shown below the fuel level. It is the game's own estimate, which needs the telemetry plugin from this repository (revision 11). With an older plugin, it is the current fuel divided by the average consumption. It shows `--` while the range is not known.
+The buttons press the same keys that you have on your keyboard, so you can use both at any time. Change the key with `Map commands` if you use other keys in the game.
 
-The three keys are added to your existing configuration the first time you run this version. You can change them with `Map commands`, like any other button.
+ETS2 has no default key for the radio volume, the radio stations and the lift axles. With the telemetry plugin from this repository, the buttons press these actions in the game directly, so you don't need to assign anything. The `Game action` column of the command list shows which buttons do that.
+
+If the plugin is missing or outdated, or when you uncheck `Use the selected game actions`, these buttons press their key too. You then have to assign it in the game. The radio volume is preset to `,` and `.`, the others have no key. The status in the window shows what is currently used.
+
+## Pages
+
+1. The main buttons.
+2. Radio volume and stations, convoy map zoom (the map overlay must be open), differential lock and lift axles.
+3. The job page, which follows the last page of the template: route, cargo, time left, income, distance, driving time, next rest, AdBlue and damage. The damage of the trailer is the one of its worst part.
+
+## Warnings
+
+A value turns red when:
+
+* the speed is above the limit.
+* the fuel isn't enough for the remaining route. The sidebar then shows both distances, e.g. `320 / 512 km`. It also turns red when the truck shows its low fuel warning.
+* the time left for the job is shorter than the driving time.
+* the next rest is due within an hour.
+* the truck shows its AdBlue warning.
+
+The fuel range is the game's own estimate. With an older plugin, it is the current fuel divided by the average consumption. It shows `--` while the range is not known.
+
+# Building
+
+Open `FergoETS2Dash.sln` in Visual Studio with the ".NET desktop development" workload and build it. The result is in `FergoETS2Dash\bin\Release`, including the `web` folder. Your own `template.json` in that folder is replaced only when the default template has changed, and a copy of it is kept.
+
+The plugin is already compiled, see `TelemetryPlugin` for its source.
 
 # Template Tool
 

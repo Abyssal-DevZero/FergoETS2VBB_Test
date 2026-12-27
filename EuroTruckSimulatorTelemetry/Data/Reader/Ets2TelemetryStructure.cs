@@ -195,6 +195,16 @@ namespace Ets.Telemetry.Server.Data.Reader {
 
 		public float fuelRange;
 
+		// ***** REVISION 12 ****** //
+
+		public byte differentialLock;
+		public byte liftAxle;
+		public byte trailerLiftAxle;
+		readonly byte padding5;
+		public float wearTrailerBody;
+		public float wearTrailerWheels;
+		public float cargoDamage;
+
 		/*
         const int MaxSlotCount = 32; // TODO: need to fix.
         const int MaxWheelCount = 20;

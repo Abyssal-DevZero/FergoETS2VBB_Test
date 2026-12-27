@@ -4,67 +4,37 @@ using System.Runtime.InteropServices;
 
 namespace Ets.Telemetry.Server.Data.Reader {
 	class SharedProcessMemory<T> : IDisposable {
-		readonly string _mapName;
+		readonly NamedMemory _memory;
 
 		public T Data { get; set; }
 
-		public bool IsConnected {
-			get {
-				InitializeViewAccessor();
-				return _memoryMappedAccessor != null;
-			}
-		}
-
-		MemoryMappedFile _memoryMappedFile;
-		MemoryMappedViewAccessor _memoryMappedAccessor;
+		public bool IsConnected => _memory.Accessor != null;
 
 		public SharedProcessMemory(string mapName) {
-			_mapName = mapName;
+			_memory = new NamedMemory(mapName, Marshal.SizeOf(typeof(T)), MemoryMappedFileAccess.Read);
 			Data = default(T);
 		}
 
-		void InitializeViewAccessor() {
-			if (_memoryMappedAccessor == null) {
-				try {
-					_memoryMappedFile = MemoryMappedFile.OpenExisting(_mapName, MemoryMappedFileRights.Read);
-					_memoryMappedAccessor = _memoryMappedFile.CreateViewAccessor(0, Marshal.SizeOf(typeof(T)), MemoryMappedFileAccess.Read);
-				}
-				// ReSharper disable once EmptyGeneralCatchClause
-				catch {
-				}
-			}
-		}
-
 		public void Read() {
-			InitializeViewAccessor();
-
-			if (_memoryMappedAccessor == null)
+			MemoryMappedViewAccessor accessor = _memory.Accessor;
+			if (accessor == null)
 				return;
 
 			byte[] rawData = new byte[Marshal.SizeOf(typeof(T))];
 
-			_memoryMappedAccessor.ReadArray(0, rawData, 0, rawData.Length);
+			accessor.ReadArray(0, rawData, 0, rawData.Length);
 
-			T createdObject;
-
-			IntPtr reservedMemPtr = IntPtr.Zero;
+			IntPtr reservedMemPtr = Marshal.AllocHGlobal(rawData.Length);
 			try {
-				reservedMemPtr = Marshal.AllocHGlobal(rawData.Length);
 				Marshal.Copy(rawData, 0, reservedMemPtr, rawData.Length);
-				createdObject = (T)Marshal.PtrToStructure(reservedMemPtr, typeof(T));
+				Data = (T)Marshal.PtrToStructure(reservedMemPtr, typeof(T));
 			} finally {
-				if (reservedMemPtr != IntPtr.Zero)
-					Marshal.FreeHGlobal(reservedMemPtr);
+				Marshal.FreeHGlobal(reservedMemPtr);
 			}
-
-			Data = createdObject;
 		}
 
 		public void Dispose() {
-			if (_memoryMappedAccessor != null) {
-				_memoryMappedAccessor.Dispose();
-				_memoryMappedFile.Dispose();
-			}
+			_memory.Dispose();
 		}
 	}
 }
