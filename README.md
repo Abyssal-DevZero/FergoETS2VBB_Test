@@ -60,6 +60,14 @@ If the plugin is missing or outdated, or when you uncheck `Use the selected game
 2. Radio volume and stations, convoy map zoom (the map overlay must be open), differential lock and lift axles.
 3. The job page, which follows the last page of the template: route, cargo, time left, income, distance, driving time, next rest, AdBlue and damage. The damage of the trailer is the one of its worst part.
 
+## Arrival estimate
+
+`ARRIVAL` in the sidebar and on the job page shows how long it takes in real time to reach the end of the route, and the time of your clock at the arrival, e.g. `38m · 21:45`.
+
+It is based on how much the remaining distance of the route shrank during the last 20 seconds, so it follows how you actually drive. It shows `--` during the first seconds and while the truck stands or drives away from the destination. A new route or a ferry doesn't interrupt it, and the time while the game is paused doesn't count.
+
+The route advisor of the game, shown on the job page, estimates the in-game time instead, which runs much faster and assumes the speed limits.
+
 ## Warnings
 
 A value turns red when:

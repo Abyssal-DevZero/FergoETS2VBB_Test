@@ -49,6 +49,12 @@ html,body{
   margin-top: 0px;
 }
 
+/* Less padding on low screens, so all items fit without scrolling */
+.sidebar_item.sidebar_item_close {
+  padding-top: min(5px, 0.6vh);
+  padding-bottom: min(5px, 0.6vh);
+}
+
 /* Less space between the items on low screens, so all of them fit without scrolling */
 .sidebar_item_spaced {
   margin: min(15px, 2vh) 15px;

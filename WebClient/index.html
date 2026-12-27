@@ -14,7 +14,7 @@
 	<meta name="description" content="Virtual button box for Euro Truck Simulator 2">
 	<meta name="author" content="Fergo">
 
-	<link href="css/main.css?v=4" rel="stylesheet">
+	<link href="css/main.css?v=5" rel="stylesheet">
 
 	<link rel="apple-touch-icon" sizes="128x128" href="icon.png">
 
@@ -53,6 +53,12 @@
 			<div class="sidebar_text">
 				<div class="sidebar_small_text" id="data_fuel"></div>
 				<div class="sidebar_small_text" id="data_range"></div>
+			</div>
+		</div>
+		<div class="sidebar_item sidebar_item_close">
+			<div class="sidebar_title">ARRIVAL</div>
+			<div class="sidebar_text">
+				<div class="sidebar_small_text" id="data_eta"></div>
 			</div>
 		</div>
 		<div class="sidebar_item sidebar_item_close">
@@ -107,8 +113,9 @@
 				<div class="job_value" id="job_distance"></div>
 			</div>
 			<div class="job_tile">
-				<div class="job_title">DRIVING TIME</div>
-				<div class="job_value" id="job_travel"></div>
+				<div class="job_title">ARRIVAL</div>
+				<div class="job_value" id="job_eta"></div>
+				<div class="job_detail" id="job_travel"></div>
 			</div>
 			<div class="job_tile">
 				<div class="job_title">NEXT REST</div>
@@ -151,7 +158,7 @@
 	
 	<script src="js/jquery.min.js?v=3.7.1"></script>
 	<!-- <script src="js/template.js"></script> -->
-	<script src="js/scripts.js?v=3"></script>
+	<script src="js/scripts.js?v=4"></script>
 	
 	
 	<script>

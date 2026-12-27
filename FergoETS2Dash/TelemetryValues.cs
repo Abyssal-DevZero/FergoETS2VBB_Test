@@ -14,7 +14,8 @@ namespace FergoETS2Dash {
 		//  0, 1, 2...  state of a lamp, used by the "telemetry" number of the buttons in the template
 		//  warn_x      1 if the element with the id x has to be highlighted
 		//  game, job   1 if the game is running, or if there is a job
-		public static Dictionary<string, string> Create(IEts2TelemetryData data) {
+		//arrivalSeconds: real time until the destination, if known
+		public static Dictionary<string, string> Create(IEts2TelemetryData data, double? arrivalSeconds = null) {
 			Dictionary<string, string> values = new Dictionary<string, string>();
 
 			AddFlag(values, "game", data != null);
@@ -23,6 +24,7 @@ namespace FergoETS2Dash {
 			if (data != null) {
 				AddTruck(values, data);
 				AddJob(values, data);
+				AddArrival(values, data, arrivalSeconds);
 				AddDamage(values, data);
 			}
 
@@ -112,7 +114,7 @@ namespace FergoETS2Dash {
 			bool hasRoute = navigation.EstimatedDistance > 0;
 			double travelMinutes = ToMinutes(navigation.EstimatedTime);
 			values["job_distance"] = hasRoute ? (navigation.EstimatedDistance / 1000.0).ToString("N0") + " km" : Unknown;
-			values["job_travel"] = hasRoute && travelMinutes > 0 ? FormatMinutes(travelMinutes) : Unknown;
+			values["job_travel"] = "Route advisor: " + (hasRoute && travelMinutes > 0 ? FormatMinutes(travelMinutes) : Unknown);
 
 			if (!hasJob)
 				return;
@@ -129,6 +131,21 @@ namespace FergoETS2Dash {
 			double timeLeft = deadline - ToMinutes(data.Game.Time);
 			values["job_time"] = deadline <= 0 ? Unknown : timeLeft < 0 ? "late" : FormatMinutes(timeLeft);
 			AddFlag(values, "warn_job_time", deadline > 0 && timeLeft < (hasRoute ? travelMinutes : 0));
+		}
+
+		//Shown in real time, with the time of the clock at the arrival
+		private static void AddArrival(Dictionary<string, string> values, IEts2TelemetryData data, double? arrivalSeconds) {
+			bool hasRoute = data.Navigation.EstimatedDistance > 0;
+			string text = Unknown;
+
+			if (hasRoute && arrivalSeconds.HasValue) {
+				double minutes = Math.Ceiling(arrivalSeconds.Value / 60);
+				string arrivalTime = DateTime.Now.AddSeconds(arrivalSeconds.Value).ToString("HH:mm");
+				text = (minutes < 1 ? "<1m" : FormatMinutes(minutes)) + " · " + arrivalTime;
+			}
+
+			values["data_eta"] = hasRoute ? text : "no route";
+			values["job_eta"] = values["data_eta"];
 		}
 
 		private static void AddDamage(Dictionary<string, string> values, IEts2TelemetryData data) {

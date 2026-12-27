@@ -30,6 +30,7 @@ namespace FergoETS2Dash {
 		readonly Ets2TelemetryDataReader etsData = Ets2TelemetryDataReader.Instance;
 		readonly Ets2GameInputs gameInputs = new Ets2GameInputs();
 		readonly ButtonPresser presser;
+		readonly ArrivalEstimate arrival = new ArrivalEstimate();
 		Configuration config = new Configuration();
 
 		bool isMapping = false;
@@ -359,7 +360,9 @@ namespace FergoETS2Dash {
 			ShowStatus(lblETS, data != null, "ETS2 detected", "ETS2 not detected");
 			ShowInputStatus(data != null);
 
-			SendValues(TelemetryValues.Create(data));
+			arrival.Update(data != null, data != null && data.Game.Paused, data != null ? data.Navigation.EstimatedDistance / 1000.0 : 0);
+
+			SendValues(TelemetryValues.Create(data, arrival.SecondsLeft));
 		}
 
 		//A device that goes to sleep or loses the network doesn't always close its connection
